@@ -35,6 +35,8 @@ test("one run asks once per asset and records four fingerprints in two streams",
   const decision = readFileSync(join(w.dir, "btc", "2026-12-08T06Z.decision.json"), "utf8");
   assert.equal(w.posted[0].items[1].file_hash, sha256(decision));
   assert.equal(JSON.parse(decision).data_sha256, w.posted[0].items[0].file_hash);
+  assert.match(JSON.parse(decision).instructions, /not advice/); // the commands are in the log, with the code that ran
+  assert.equal(JSON.parse(decision).code_sha256, sha256(readFileSync(new URL("./agent.mjs", import.meta.url), "utf8")));
   assert.deepEqual(check(w.dir), []);
 });
 

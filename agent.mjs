@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const ASSETS = {
   btc: { id: "bitcoin", name: "Bitcoin (BTC)", stream: "btc-usd-calls" },
@@ -24,6 +24,8 @@ const ANSWER = {
 };
 
 export const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
+/** The fingerprint of this very file: each call names the code that made it, so a changed agent shows in the log. */
+const CODE_SHA256 = sha256(readFileSync(fileURLToPath(import.meta.url), "utf8"));
 /** The six-hour slot a moment falls in, e.g. 2026-12-08T06Z. One call per asset per slot, ever. */
 export const slotOf = (now) => `${now.toISOString().slice(0, 11)}${String(Math.floor(now.getUTCHours() / 6) * 6).padStart(2, "0")}Z`;
 const file = (dir, asset, slot, kind) => join(dir, asset, `${slot}.${kind}.json`);
@@ -122,7 +124,8 @@ export async function run({ dir, now = new Date(), prices = fetchPrices, decide 
       } catch (e) {
         answer = { model: MODEL, call: null, reason: null, error: String(e?.message ?? e) }; // a failed call is the slot's result too
       }
-      writeOnce(file(dir, asset, slot, "decision"), JSON.stringify({ asset, slot, data_sha256: sha256(dataText), ...answer }, null, 2));
+      // The standing instructions and the code's fingerprint go into every call: the log holds the commands, not only the answers.
+      writeOnce(file(dir, asset, slot, "decision"), JSON.stringify({ asset, slot, data_sha256: sha256(dataText), instructions: SYSTEM, code_sha256: CODE_SHA256, ...answer }, null, 2));
       log(`${slot} ${asset}: ${answer.call ?? "no call"}`);
     }
   }
@@ -184,7 +187,8 @@ export function summary(dir) {
       const txid = bySequence.get(sequence)?.anchor?.txid ?? null;
       if (!out.updated || data.fetched_at > out.updated) out.updated = data.fetched_at;
       return { slot, at: data.fetched_at, price_usd: data.price_usd, change_24h_percent: data.change_24h_percent ?? null,
-        call: d.call, reason: d.reason, model: d.model, sequence, txid, in_block: Boolean(txid && pack.evidence?.[txid]) };
+        call: d.call, reason: d.reason, model: d.model, instructions: d.instructions ?? null, question: d.question ?? null,
+        sequence, txid, in_block: Boolean(txid && pack.evidence?.[txid]) };
     });
     out.assets[asset] = { name: a.name, stream: a.stream, calls };
   }
