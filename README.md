@@ -1,14 +1,14 @@
-# A decision log nobody can edit afterwards
+# A decision log where any later edit shows
 
 An AI agent makes a market call every half hour: buy, hold or sell, for Bitcoin and for Bitcoin SV, with its
-reason. Every call is recorded at [timestamped.io](https://timestamped.io) the moment it is made. Afterwards
-anyone can check, without taking the agent's, its owner's or the service's word for it:
+reason. Every call is recorded at [timestamped.io](https://timestamped.io) right after it is made. Afterwards
+anyone can check, without asking the agent or its owner:
 
-- that no call was changed after it was made,
-- that no call was removed from the log or added to it later,
+- that no call was changed after it was recorded,
+- that no call was removed from the log or slipped into it later,
 - that each call existed by the time of a block on the BSV blockchain.
 
-A track record that can be edited afterwards is worth nothing. This one cannot be.
+A track record that can be quietly edited afterwards is worth little. In this one an edit shows.
 
 **The calls so far: [LOG.md](LOG.md).** It is updated after every run, with the files in `log/`.
 
@@ -26,7 +26,7 @@ keeping. Nobody should act on them.
    (`btc-usd-calls`, `bsv-usd-calls`). The files themselves are not sent.
 
 The files are written before anything is recorded, and a file is never written twice. So a second run in the
-same half hour cannot ask again and keep the answer it likes better. If the model fails or declines, that is
+same half hour does not ask again, and an answer recorded once cannot be replaced by another. If the model fails or declines, that is
 written down as the result of that run.
 
 ## Run it
@@ -62,10 +62,15 @@ node agent.mjs check
 ```
 
 The first command checks the stream: every record, their order with no gaps, the service's signature and the
-blocks. Look up a block hash it prints on any block explorer. The second compares every file in `log/` with
-its record. Change one character in any file and it names the file.
+blocks. Look up a block hash it prints on any block explorer. The second compares the files in `log/` with
+their records, for the records the pack holds (the newest 1,000 per asset). Change one character in such a
+file and it names the file.
 
 ## What this does not show
+
+- It does not show that the service kept no second version of this log. Here the same party runs the agent
+  and the service. The service's signature says it issues one record per place in a log; that is a promise,
+  not something the check can prove.
 
 - It does not show that the calls are good, or that the model really reasoned the way it says. The reason is
   the model's own statement.

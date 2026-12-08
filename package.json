@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "An AI agent keeps a log of its market calls that nobody can edit afterwards, the agent's owner included",
+  "description": "An AI agent keeps a log of its market calls in which any later edit shows",
   "scripts": {
     "test": "node --test"
   },
