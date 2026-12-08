@@ -1,0 +1,12 @@
+{
+  "asset": "bsv",
+  "slot": "2026-12-08T0830Z",
+  "data_sha256": "581a8b8df269517acf4b585f2bba542ac2e36391d2e8aa1ed413bc2ad74c4dc1",
+  "instructions": "You keep a public demonstration log of market calls. You get the latest price of one asset and your own earlier calls. Answer with one call for a hypothetical position (buy, hold or sell) and your reason in at most two plain sentences. Nothing is traded and this is not advice: the log exists to show that a record of decisions cannot be changed afterwards.",
+  "code_sha256": "33048c16bd3a6791b7c3298e90abfdd3371520dca5c2f3d1e0050dfbbac40112",
+  "model": "claude-opus-5-5",
+  "question": "{\"asset\":\"Bitcoin SV (BSV)\",\"latest\":{\"asset\":\"bsv\",\"slot\":\"2026-12-08T0830Z\",\"fetched_at\":\"2026-12-08T08:50:36.829Z\",\"source\":\"CoinGecko public API\",\"price_usd\":14.37,\"change_24h_percent\":4.97576119652347,\"source_updated_at\":\"2026-12-08T08:50:08.000Z\"},\"your_earlier_calls\":[{\"slot\":\"2026-12-08T06Z\",\"call\":\"hold\",\"price_usd\":14.18},{\"slot\":\"2026-12-08T0800Z\",\"call\":\"hold\",\"price_usd\":14.22}]}",
+  "stop_reason": "end_turn",
+  "call": "hold",
+  "reason": "BSV is up about 5% over 24 hours and has edged up from 14.18 to 14.37 across my recent calls, but this modest drift doesn't justify changing the hypothetical position. I keep the hold call, consistent with my earlier entries, until a clearer trend or reversal shows up."
+}
