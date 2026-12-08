@@ -2,6 +2,8 @@
 Description=Decision log demo: one market call per asset, recorded
 Wants=network-online.target
 After=network-online.target
+# The job itself cannot push; a second unit publishes the log when a run has ended well.
+OnSuccess=decision-log-publish.service
 
 [Service]
 Type=oneshot

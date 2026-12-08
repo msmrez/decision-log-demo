@@ -10,6 +10,8 @@ anyone can check, without taking the agent's, its owner's or the service's word 
 
 A track record that can be edited afterwards is worth nothing. This one cannot be.
 
+**The calls so far: [LOG.md](LOG.md).** It is updated after every run, with the files in `log/`.
+
 Nothing is traded, no money is involved, and none of this is advice. The calls are a demonstration of record
 keeping. Nobody should act on them.
 
@@ -37,7 +39,7 @@ node agent.mjs run
 ```
 
 A record is permanent and counts toward your plan's monthly records (four per run). `systemd/` has the timer
-this demo runs on.
+this demo runs on, and `publish.mjs` is the step that copies the log into this repository after each run.
 
 ## Check it
 

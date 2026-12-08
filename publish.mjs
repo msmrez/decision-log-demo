@@ -1,0 +1,59 @@
+// Publishes the log after a run: copies it into this repository, writes LOG.md, commits and pushes.
+// If the folder in WEB_DIR exists, the same data is also written there for the results page.
+// A call that is already published is never replaced: if a saved file differs from the published one, nothing is pushed.
+import { execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ASSETS, summary } from "./agent.mjs";
+
+const repo = dirname(fileURLToPath(import.meta.url));
+const state = process.env.DECISION_LOG_DIR ?? "/var/lib/private/decision-log";
+const web = process.env.WEB_DIR ?? "/var/www/v2.timestamped.io/samples/decision-log";
+const log = join(repo, "log");
+const git = (...args) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8" });
+const cell = (text) => String(text ?? "").replace(/[\r\n|<>`\[\]]/g, " ").slice(0, 400); // model text is not trusted in a table
+
+for (const name of readdirSync(state, { recursive: true })) {
+  if (!name.endsWith(".json")) continue;
+  const from = join(state, name), to = join(log, name);
+  const fixed = /\.(data|decision)\.json$/.test(name);
+  if (fixed && existsSync(to) && readFileSync(to, "utf8") !== readFileSync(from, "utf8")) {
+    console.error(`${name} differs from the published copy. Nothing was published.`);
+    process.exit(1);
+  }
+  if (fixed && existsSync(to)) continue;
+  mkdirSync(dirname(to), { recursive: true });
+  copyFileSync(from, to);
+}
+
+const data = summary(log);
+writeFileSync(join(log, "summary.json"), JSON.stringify(data, null, 2));
+const rows = Object.entries(data.assets).map(([asset, a]) => {
+  const lines = a.calls.slice().reverse().map((c, i, all) => {
+    const next = all[i - 1]; // the call after this one, since the list is newest first
+    const later = next ? `${(((next.price_usd - c.price_usd) / c.price_usd) * 100).toFixed(1)}%` : "";
+    return `| ${c.slot} | $${c.price_usd.toLocaleString("en-US")} | ${c.call ?? "no call"} | ${cell(c.reason)} | ${later} | ${c.sequence ?? "not recorded"} |`;
+  });
+  return `## ${a.name}\n\nStream \`${a.stream}\`, pack [log/${asset}.pack.json](log/${asset}.pack.json).\n\n` +
+    `| Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |\n|---|---|---|---|---|---|\n${lines.join("\n")}\n`;
+});
+writeFileSync(join(repo, "LOG.md"), `# The log so far\n\nNewest first. Nothing is traded and none of this is advice. ` +
+  `Price data: [CoinGecko](https://www.coingecko.com). How to check it: [README](README.md#check-it).\n\n${rows.join("\n")}`);
+
+if (existsSync(web)) {
+  for (const name of ["summary.json", ...Object.keys(ASSETS).map((a) => `${a}.pack.json`)]) {
+    if (!existsSync(join(log, name))) continue;
+    copyFileSync(join(log, name), join(web, `.${name}.tmp`));
+    renameSync(join(web, `.${name}.tmp`), join(web, name)); // a reader never sees half a file
+  }
+}
+
+git("add", "--", "log", "LOG.md");
+if (git("diff", "--cached", "--name-only").trim()) {
+  git("commit", "-q", "-m", `Log up to ${data.updated ?? "now"}`);
+  git("push", "-q", "origin", "HEAD:main"); // one fixed place, never forced
+  console.log(`published the log up to ${data.updated}`);
+} else {
+  console.log("nothing new to publish");
+}

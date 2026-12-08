@@ -167,6 +167,30 @@ export function check(dir) {
   return problems;
 }
 
+/** The log as one object for people to read: every call with its price, the model's stated reason and its record. */
+export function summary(dir) {
+  const out = { updated: null, assets: {} };
+  for (const [asset, a] of Object.entries(ASSETS)) {
+    const packPath = join(dir, `${asset}.pack.json`);
+    const pack = existsSync(packPath) ? JSON.parse(readFileSync(packPath, "utf8")) : { receipts: [], evidence: {} };
+    const bySequence = new Map(pack.receipts.map((r) => [r.record.sequence, r]));
+    let recorded = 0;
+    const calls = slotsOf(dir, asset, "decision").map((slot) => {
+      const data = JSON.parse(readFileSync(file(dir, asset, slot, "data"), "utf8"));
+      const d = JSON.parse(readFileSync(file(dir, asset, slot, "decision"), "utf8"));
+      const marker = join(dir, `${slot}.batch.json`);
+      const isRecorded = existsSync(marker) && Boolean(JSON.parse(readFileSync(marker, "utf8")).batch_id);
+      const sequence = isRecorded ? (recorded += 2) : null; // the call is the second of the slot's two records
+      const txid = bySequence.get(sequence)?.anchor?.txid ?? null;
+      if (!out.updated || data.fetched_at > out.updated) out.updated = data.fetched_at;
+      return { slot, at: data.fetched_at, price_usd: data.price_usd, change_24h_percent: data.change_24h_percent ?? null,
+        call: d.call, reason: d.reason, model: d.model, sequence, txid, in_block: Boolean(txid && pack.evidence?.[txid]) };
+    });
+    out.assets[asset] = { name: a.name, stream: a.stream, calls };
+  }
+  return out;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const dir = process.env.DECISION_LOG_DIR ?? "log";
   const command = process.argv[2];

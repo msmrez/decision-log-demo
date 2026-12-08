@@ -1,0 +1,8 @@
+[Unit]
+Description=Decision log demo: publish the log after a run
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/decision-log-demo
+ExecStart=/usr/bin/node publish.mjs
+TimeoutStartSec=120

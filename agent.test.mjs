@@ -121,3 +121,14 @@ test("check matches by record number when the pack no longer holds the oldest re
   }
   assert.deepEqual(check(w.dir), []);
 });
+
+test("the summary lists each call with its record number, and marks a slot that was not recorded", async () => {
+  const { summary } = await import("./agent.mjs");
+  const w = world();
+  await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
+  w.failPost = true;
+  await assert.rejects(run({ ...w.deps, now: at("2026-12-08T12:20:00Z") }));
+  const s = summary(w.dir);
+  assert.deepEqual(s.assets.btc.calls.map((c) => [c.slot, c.call, c.price_usd, c.sequence]), [["2026-12-08T06Z", "hold", 47000, 2], ["2026-12-08T12Z", "hold", 47000, null]]);
+  assert.equal(s.updated, "2026-12-08T12:20:00.000Z");
+});
