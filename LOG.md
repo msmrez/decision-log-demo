@@ -4,11 +4,12 @@ The 48 newest calls per asset (one day), newest first; every call is in `log/`. 
 
 ## Bitcoin (BTC)
 
-Stream `btc-usd-calls`, 24 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
+Stream `btc-usd-calls`, 25 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-08T1900Z | $47,679 | hold | BTC at $47,679 is up modestly from the $46,400 range earlier today, but the 24h change is essentially flat at about +0.02%, so there is no strong signal to change the hypothetical position. Holding keeps the call consistent with the prior log entries while the short-term uptrend shows whether it can last. |  | 48 |
+| 2026-12-08T1930Z | $47,636 | hold | BTC at $47,636 is roughly flat on the day (-0.31%) and only slightly below the last slot's $47,679, after a steady climb from about $46,400 earlier this afternoon. With no clear breakout or reversal signal, keeping the hypothetical position at hold stays consistent with the earlier calls. |  | 50 |
+| 2026-12-08T1900Z | $47,679 | hold | BTC at $47,679 is up modestly from the $46,400 range earlier today, but the 24h change is essentially flat at about +0.02%, so there is no strong signal to change the hypothetical position. Holding keeps the call consistent with the prior log entries while the short-term uptrend shows whether it can last. | -0.1% | 48 |
 | 2026-12-08T1830Z | $47,564 | hold | BTC has recovered from about 46,400 to 47,564 over the last few slots, but the 24h change is still slightly negative at -0.45%, so there is no clear trend. Keeping the hypothetical position at hold stays consistent with the earlier calls until a stronger directional signal appears. | 0.2% | 46 |
 | 2026-12-08T1800Z | $47,423 | hold | BTC has rebounded from about $46,400 to $47,423 over the last few slots, but it is still down roughly 1% over 24 hours and near where this session started. That gives no clear trend signal, so the hypothetical position stays at hold, consistent with the earlier calls. | 0.3% | 44 |
 | 2026-12-08T1730Z | $46,838 | hold | BTC at $46,838 has bounced modestly from the $46,393 low earlier this afternoon, though it remains down about 1.4% over 24 hours and below the $47,649 level of this morning. With no clear trend reversal or breakdown, holding the hypothetical position stays consistent with the earlier calls. | 1.2% | 42 |
@@ -35,11 +36,12 @@ Stream `btc-usd-calls`, 24 calls so far. Evidence pack: https://timestamped.io/s
 
 ## Ethereum (ETH)
 
-Stream `eth-usd-calls`, 6 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/eth.pack.json
+Stream `eth-usd-calls`, 7 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/eth.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-08T1900Z | $1,441.45 | hold | ETH has climbed steadily from about $1,411 to $1,441 over the last few slots, though it is still down about 1.2% on the day. That mixed picture gives no clear signal to change the hypothetical position, so the hold stays consistent with the earlier logged calls. |  | 12 |
+| 2026-12-08T1930Z | $1,436.5 | hold | ETH at $1,436.50 is down about 1.5% over 24 hours but has recovered from the ~$1,411 lows seen earlier today, leaving no clear trend break in either direction. Consistent with the prior calls, the hypothetical position stays at hold. |  | 14 |
+| 2026-12-08T1900Z | $1,441.45 | hold | ETH has climbed steadily from about $1,411 to $1,441 over the last few slots, though it is still down about 1.2% on the day. That mixed picture gives no clear signal to change the hypothetical position, so the hold stays consistent with the earlier logged calls. | -0.3% | 12 |
 | 2026-12-08T1830Z | $1,438.58 | hold | ETH at $1,438.58 has recovered steadily from about $1,411 over the last two hours, though it is still down 1.8% on the day, so the signal is mixed rather than a clear trend reversal. Keeping the hypothetical position on hold stays consistent with the earlier calls until a stronger directional move appears. | 0.2% | 10 |
 | 2026-12-08T1800Z | $1,437.38 | hold | ETH has recovered from about 1411 to 1437 over the last hour, but it is still down about 2.1% on the day, so the signal is mixed and not strong enough to change the position. Holding keeps this entry consistent with the earlier calls until a clearer trend appears. | 0.1% | 8 |
 | 2026-12-08T1730Z | $1,422.13 | hold | ETH at $1,422.13 has bounced slightly from the $1,411 area of the last two slots, though it is still down about 2.4% over 24 hours. With no clear reversal or breakdown, I am keeping the hypothetical position on hold, consistent with my earlier calls. | 1.1% | 6 |
