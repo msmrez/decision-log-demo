@@ -1,0 +1,41 @@
+{
+  "updated": "2026-12-08T06:40:49.413Z",
+  "assets": {
+    "btc": {
+      "name": "Bitcoin (BTC)",
+      "stream": "btc-usd-calls",
+      "calls": [
+        {
+          "slot": "2026-12-08T06Z",
+          "at": "2026-12-08T06:40:49.413Z",
+          "price_usd": 47572,
+          "change_24h_percent": -1.3959721240327427,
+          "call": "hold",
+          "reason": "BTC at $47,572 is down about 1.4% over 24 hours, which is ordinary volatility rather than a clear directional signal. With no earlier calls in the log to build on, holding the hypothetical position is the neutral starting entry.",
+          "model": "claude-opus-5-5",
+          "sequence": 2,
+          "txid": null,
+          "in_block": false
+        }
+      ]
+    },
+    "bsv": {
+      "name": "Bitcoin SV (BSV)",
+      "stream": "bsv-usd-calls",
+      "calls": [
+        {
+          "slot": "2026-12-08T06Z",
+          "at": "2026-12-08T06:40:49.413Z",
+          "price_usd": 14.18,
+          "change_24h_percent": 4.36351058573928,
+          "call": "hold",
+          "reason": "BSV is at $14.18, up about 4.4% in 24 hours, but a single day's move with no earlier calls or trend history isn't enough to justify a directional change. Holding the hypothetical position until more data points build a clearer picture.",
+          "model": "claude-opus-5-5",
+          "sequence": 2,
+          "txid": null,
+          "in_block": false
+        }
+      ]
+    }
+  }
+}
