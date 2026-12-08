@@ -4,11 +4,12 @@ The 48 newest calls per asset (one day), newest first; every call is in `log/`. 
 
 ## Bitcoin (BTC)
 
-Stream `btc-usd-calls`, 10 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
+Stream `btc-usd-calls`, 11 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-08T1200Z | $48,082 | hold | BTC at $48,082 is up about 1.5% over 24 hours and sits slightly above the $47,362–$47,907 range of the morning's calls, a modest move rather than a clear breakout. Consistent with the earlier hold calls, the hypothetical position stays unchanged until a stronger trend signal appears. |  | 20 |
+| 2026-12-08T1230Z | $47,704 | hold | BTC at $47,704 is up about 1.7% over 24 hours but has moved sideways in a narrow $47,362–$48,082 range across recent slots, with no clear breakout. Keeping the hypothetical position on hold stays consistent with the earlier calls until a decisive move appears. |  | 22 |
+| 2026-12-08T1200Z | $48,082 | hold | BTC at $48,082 is up about 1.5% over 24 hours and sits slightly above the $47,362–$47,907 range of the morning's calls, a modest move rather than a clear breakout. Consistent with the earlier hold calls, the hypothetical position stays unchanged until a stronger trend signal appears. | -0.8% | 20 |
 | 2026-12-08T1130Z | $47,843 | hold | BTC at $47,843 is up about 0.7% over 24 hours and has stayed in a narrow range of roughly $47,360 to $47,910 across today's earlier calls, so there is no clear breakout or breakdown. Keeping the hypothetical position on hold stays consistent with the log until price moves decisively out of that range. | 0.5% | 18 |
 | 2026-12-08T1100Z | $47,836 | hold | BTC at $47,836 is up about 0.5% over 24 hours and has rebounded from $47,362 at the last slot, but it is still inside the roughly $47,350–$47,900 range seen all morning. With no clear breakout in either direction, the hypothetical position stays on hold, consistent with the earlier calls. | 0.0% | 16 |
 | 2026-12-08T1030Z | $47,362 | hold | BTC at $47,362 is down only about 0.6% over 24 hours and remains within the narrow $47,350–$47,900 range seen across this morning's slots, so there is no clear directional signal. Consistent with the earlier calls, the hypothetical position stays on hold until a decisive break of that range. | 1.0% | 14 |
@@ -21,11 +22,12 @@ Stream `btc-usd-calls`, 10 calls so far. Evidence pack: https://timestamped.io/s
 
 ## Bitcoin SV (BSV)
 
-Stream `bsv-usd-calls`, 10 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/bsv.pack.json
+Stream `bsv-usd-calls`, 11 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/bsv.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-08T1200Z | $14.13 | hold | BSV at $14.13 is still trading in the narrow $14.14–$14.37 band seen across today's earlier slots, and despite the 4.6% 24h gain there is no clear breakout or breakdown. Keeping the hypothetical position on hold is consistent with the prior calls until price leaves that range. |  | 20 |
+| 2026-12-08T1230Z | $14.19 | hold | BSV at $14.19 is up about 5.6% over 24 hours but has moved sideways between roughly $14.13 and $14.37 across today's slots, so there is no clear intraday breakout or breakdown. Keeping the hypothetical position at hold matches the earlier calls until the price leaves that range. |  | 22 |
+| 2026-12-08T1200Z | $14.13 | hold | BSV at $14.13 is still trading in the narrow $14.14–$14.37 band seen across today's earlier slots, and despite the 4.6% 24h gain there is no clear breakout or breakdown. Keeping the hypothetical position on hold is consistent with the prior calls until price leaves that range. | 0.4% | 20 |
 | 2026-12-08T1130Z | $14.14 | hold | BSV at $14.14 is up about 3.2% over 24 hours but has drifted sideways to slightly lower across today's slots (14.18 to 14.37), giving no clear breakout or breakdown signal. Keeping the hypothetical position on hold stays consistent with the earlier calls until a decisive move appears. | -0.1% | 18 |
 | 2026-12-08T1100Z | $14.22 | hold | BSV at $14.22 is up about 2.5% over 24 hours but has stayed in a tight $14.18–$14.37 range across today's slots, so there is no clear breakout. Keeping the hypothetical position on hold is consistent with the earlier calls until the price leaves that range. | -0.6% | 16 |
 | 2026-12-08T1030Z | $14.2 | hold | BSV at $14.20 remains inside the narrow $14.18–$14.37 range seen across this morning's slots, and the +2.4% 24h move does not amount to a breakout. With no clear directional signal, keeping the hypothetical position unchanged stays consistent with the earlier holds. | 0.1% | 14 |
