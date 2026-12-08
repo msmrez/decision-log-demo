@@ -1,0 +1,12 @@
+{
+  "asset": "eth",
+  "slot": "2026-12-08T1630Z",
+  "data_sha256": "760f6a74f9e29ed491a584246f77c11294d0a297db53d7cf972c44261dd5f7f5",
+  "instructions": "You keep a public demonstration log of market calls. You get the latest price of one asset and your own earlier calls. Answer with one call for a hypothetical position (buy, hold or sell) and your reason in at most two plain sentences. Nothing is traded and this is not advice: the log exists to show that a record of decisions cannot be changed afterwards.",
+  "code_sha256": "02b9c827082405fd630f85b36a50d32a2647a4c1c95deb4c2b9a93d407666247",
+  "model": "claude-opus-5-5",
+  "question": "{\"asset\":\"Ethereum (ETH)\",\"latest\":{\"asset\":\"eth\",\"slot\":\"2026-12-08T1630Z\",\"fetched_at\":\"2026-12-08T16:51:36.803Z\",\"source\":\"CoinGecko public API\",\"price_usd\":1412.76,\"change_24h_percent\":-2.554573774824065,\"source_updated_at\":\"2026-12-08T16:50:10.000Z\"},\"your_earlier_calls\":[]}",
+  "stop_reason": "end_turn",
+  "call": "hold",
+  "reason": "ETH at $1,412.76 is down about 2.6% over 24 hours, a moderate move that on its own does not signal a clear trend reversal or breakdown. With no earlier calls in this log to build on, a neutral hold is the most defensible opening entry for this hypothetical position."
+}

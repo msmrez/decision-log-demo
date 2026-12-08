@@ -4,11 +4,12 @@ The 48 newest calls per asset (one day), newest first; every call is in `log/`. 
 
 ## Bitcoin (BTC)
 
-Stream `btc-usd-calls`, 18 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
+Stream `btc-usd-calls`, 19 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-08T1600Z | $46,393 | hold | BTC has slid steadily from about $48,082 to $46,393 over the last four hours and is down roughly 3% in 24 hours, but that is a moderate intraday decline rather than a decisive break. Keeping the hypothetical position on hold stays consistent with the earlier calls while the trend is watched for either stabilization or further weakness. |  | 36 |
+| 2026-12-08T1630Z | $46,468 | hold | BTC at $46,468 is down about 2% over 24 hours and has drifted lower from roughly $47,700 across today's slots, but the latest reading is a slight uptick from $46,393 and the decline is gradual rather than a breakdown. Holding stays consistent with the earlier calls until a clearer trend reversal or acceleration appears. |  | 38 |
+| 2026-12-08T1600Z | $46,393 | hold | BTC has slid steadily from about $48,082 to $46,393 over the last four hours and is down roughly 3% in 24 hours, but that is a moderate intraday decline rather than a decisive break. Keeping the hypothetical position on hold stays consistent with the earlier calls while the trend is watched for either stabilization or further weakness. | 0.2% | 36 |
 | 2026-12-08T1530Z | $46,687 | hold | BTC at $46,687 is down about 2.1% over 24 hours and has drifted lower from roughly $48,082 earlier today, but the decline is gradual rather than a sharp breakdown. With no clear reversal or capitulation signal, I'm keeping the hypothetical position on hold, consistent with my earlier calls. | -0.6% | 34 |
 | 2026-12-08T1500Z | $46,764 | hold | BTC has drifted from about 48,082 to 46,764 over the last few hours, but the 24h change is only -0.86%, which reads as ordinary intraday noise rather than a clear breakdown. Keeping the hypothetical position on hold stays consistent with the earlier calls until a more decisive move appears. | -0.2% | 32 |
 | 2026-12-08T1430Z | $46,911 | hold | BTC at $46,911 is up about 1.1% over 24 hours but has slipped roughly 2.4% from today's $48,082 high, which still sits inside the intraday range without a clear trend break. Keeping the hypothetical position on hold matches the earlier calls until a more decisive move appears. | -0.3% | 30 |
@@ -27,9 +28,17 @@ Stream `btc-usd-calls`, 18 calls so far. Evidence pack: https://timestamped.io/s
 | 2026-12-08T0800Z | $47,559 | hold | BTC is at $47,559, essentially flat against the $47,572 of the previous hold call, and the 24h dip of about 1% is too small to signal a clear trend. Keeping the hypothetical position unchanged stays consistent with the log until a more decisive move appears. | 0.2% | 4 |
 | 2026-12-08T06Z | $47,572 | hold | BTC at $47,572 is down about 1.4% over 24 hours, which is ordinary volatility rather than a clear directional signal. With no earlier calls in the log to build on, holding the hypothetical position is the neutral starting entry. | -0.0% | 2 |
 
+## Ethereum (ETH)
+
+Stream `eth-usd-calls`, 1 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/eth.pack.json
+
+| Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
+|---|---|---|---|---|---|
+| 2026-12-08T1630Z | $1,412.76 | hold | ETH at $1,412.76 is down about 2.6% over 24 hours, a moderate move that on its own does not signal a clear trend reversal or breakdown. With no earlier calls in this log to build on, a neutral hold is the most defensible opening entry for this hypothetical position. |  | 2 |
+
 ## Bitcoin SV (BSV)
 
-Stream `bsv-usd-calls`, 18 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/bsv.pack.json
+This log was stopped on 2026-12-08. Its records stay and can still be checked. Stream `bsv-usd-calls`, 18 calls. Evidence pack: https://timestamped.io/samples/decision-log/bsv.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
