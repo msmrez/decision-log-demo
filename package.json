@@ -1,0 +1,14 @@
+{
+  "name": "decision-log-demo",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "An AI agent keeps a log of its market calls that nobody can edit afterwards, the agent's owner included",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0"
+  }
+}

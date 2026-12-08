@@ -1,0 +1,171 @@
+// An AI agent that makes a market call every six hours and keeps a log nobody can edit afterwards.
+// Each run: read a public price, ask the model for buy/hold/sell with a reason, save both as files,
+// then record the files' fingerprints (SHA-256) at timestamped.io, one ordered stream per asset.
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+export const ASSETS = {
+  btc: { id: "bitcoin", name: "Bitcoin (BTC)", stream: "btc-usd-calls" },
+  bsv: { id: "bitcoin-cash-sv", name: "Bitcoin SV (BSV)", stream: "bsv-usd-calls" },
+};
+const API = "https://timestamped.io/api/v1";
+const PRICE_URL = "https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true&ids=" +
+  Object.values(ASSETS).map((a) => a.id).join(",");
+export const MODEL = "claude-opus-5-5";
+export const SYSTEM =
+  "You keep a public demonstration log of market calls. You get the latest price of one asset and your own earlier calls. " +
+  "Answer with one call for a hypothetical position (buy, hold or sell) and your reason in at most two plain sentences. " +
+  "Nothing is traded and this is not advice: the log exists to show that a record of decisions cannot be changed afterwards.";
+const ANSWER = {
+  type: "object", additionalProperties: false, required: ["call", "reason"],
+  properties: { call: { type: "string", enum: ["buy", "hold", "sell"] }, reason: { type: "string" } },
+};
+
+export const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
+/** The six-hour slot a moment falls in, e.g. 2026-12-08T06Z. One call per asset per slot, ever. */
+export const slotOf = (now) => `${now.toISOString().slice(0, 11)}${String(Math.floor(now.getUTCHours() / 6) * 6).padStart(2, "0")}Z`;
+const file = (dir, asset, slot, kind) => join(dir, asset, `${slot}.${kind}.json`);
+const slotsOf = (dir, asset, kind) => (existsSync(join(dir, asset)) ? readdirSync(join(dir, asset)) : [])
+  .filter((f) => f.endsWith(`.${kind}.json`)).map((f) => f.split(".")[0]).sort();
+
+/** The key from the environment, or from a systemd credential file of that name. */
+function secret(env, credential) {
+  if (process.env[env]) return process.env[env];
+  const dir = process.env.CREDENTIALS_DIRECTORY;
+  return dir && existsSync(join(dir, credential)) ? readFileSync(join(dir, credential), "utf8").trim() : null;
+}
+
+async function fetchPrices() {
+  const res = await fetch(PRICE_URL, { headers: { Accept: "application/json", "User-Agent": "decision-log-demo" }, signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`price source answered ${res.status}`);
+  const body = await res.json();
+  return Object.fromEntries(Object.entries(ASSETS).map(([asset, a]) => {
+    const p = body[a.id];
+    if (typeof p?.usd !== "number") throw new Error(`no price for ${a.id}`);
+    return [asset, { price_usd: p.usd, change_24h_percent: p.usd_24h_change ?? null, source_updated_at: p.last_updated_at ? new Date(p.last_updated_at * 1000).toISOString() : null }];
+  }));
+}
+
+/** One model call. Whatever comes back is the slot's result, a refusal or an unreadable answer included. */
+async function askModel(asset, data, history) {
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+  const client = new Anthropic({ apiKey: secret("ANTHROPIC_API_KEY", "model") });
+  const question = JSON.stringify({ asset: ASSETS[asset].name, latest: data, your_earlier_calls: history });
+  const res = await client.beta.messages.create({
+    model: MODEL, max_tokens: 16000, system: SYSTEM,
+    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default", // if the model declines, another model answers; `model` below says which
+    output_config: { effort: "low", format: { type: "json_schema", schema: ANSWER } },
+    messages: [{ role: "user", content: question }],
+  });
+  const text = res.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  let answer = {};
+  try { answer = JSON.parse(text); } catch { /* recorded below as no call */ }
+  const ok = res.stop_reason === "end_turn" && ANSWER.properties.call.enum.includes(answer.call);
+  return { model: res.model, question, stop_reason: res.stop_reason, call: ok ? answer.call : null, reason: ok ? answer.reason : null, ...(ok ? {} : { raw_answer: text }) };
+}
+
+async function postBatch(slot, items) {
+  const res = await fetch(`${API}/timestamp/batch`, {
+    method: "POST", signal: AbortSignal.timeout(30_000),
+    headers: { Authorization: `Bearer ${secret("TIMESTAMPED_API_KEY", "timestamped")}`, "Content-Type": "application/json", "Idempotency-Key": `decision-log-${slot}`, "User-Agent": "decision-log-demo" },
+    body: JSON.stringify({ method: "merkle", items }),
+  });
+  const body = await res.json().catch(() => null);
+  if (res.status !== 202) throw new Error(`recording ${slot} failed (${res.status}): ${JSON.stringify(body?.detail ?? body)}`);
+  return body;
+}
+
+async function fetchPack(stream) {
+  const res = await fetch(`${API}/streams/${stream}/evidence`, { headers: { Authorization: `Bearer ${secret("TIMESTAMPED_API_KEY", "timestamped")}`, "User-Agent": "decision-log-demo" }, signal: AbortSignal.timeout(30_000) });
+  return res.ok ? res.text() : null;
+}
+
+/**
+ * One run. The order is what makes the log honest:
+ * 1. a slot's files are written once (flag wx) BEFORE anything is recorded, and never written again,
+ *    so a second run in the same slot cannot ask the model again and keep the answer it likes better;
+ * 2. slots are recorded oldest first and recording stops at the first failure, so stream order is time order.
+ */
+export async function run({ dir, now = new Date(), prices = fetchPrices, decide = askModel, post = postBatch, pack = fetchPack, log = console.log }) {
+  const slot = slotOf(now);
+  const todo = Object.keys(ASSETS).filter((asset) => !existsSync(file(dir, asset, slot, "decision")));
+  if (todo.length) {
+    const seen = await prices();
+    for (const asset of todo) {
+      mkdirSync(join(dir, asset), { recursive: true });
+      const dataPath = file(dir, asset, slot, "data");
+      if (!existsSync(dataPath)) {
+        writeFileSync(dataPath, JSON.stringify({ asset, slot, fetched_at: now.toISOString(), source: "CoinGecko public API", ...seen[asset] }, null, 2), { flag: "wx" });
+      }
+      const dataText = readFileSync(dataPath, "utf8");
+      const history = slotsOf(dir, asset, "decision").slice(-8).map((s) => {
+        const d = JSON.parse(readFileSync(file(dir, asset, s, "decision"), "utf8"));
+        return { slot: s, call: d.call, price_usd: JSON.parse(readFileSync(file(dir, asset, s, "data"), "utf8")).price_usd };
+      });
+      let answer;
+      try {
+        answer = await decide(asset, JSON.parse(dataText), history);
+      } catch (e) {
+        answer = { model: MODEL, call: null, reason: null, error: String(e?.message ?? e) }; // a failed call is the slot's result too
+      }
+      writeFileSync(file(dir, asset, slot, "decision"), JSON.stringify({ asset, slot, data_sha256: sha256(dataText), ...answer }, null, 2), { flag: "wx" });
+      log(`${slot} ${asset}: ${answer.call ?? "no call"}`);
+    }
+  }
+
+  const slots = [...new Set(Object.keys(ASSETS).flatMap((asset) => slotsOf(dir, asset, "decision")))].sort();
+  for (const s of slots) {
+    const marker = join(dir, `${s}.batch.json`);
+    if (existsSync(marker)) continue;
+    const items = Object.entries(ASSETS).flatMap(([asset, a]) => ["data", "decision"].filter((kind) => existsSync(file(dir, asset, s, kind))).map((kind) => ({
+      file_hash: sha256(readFileSync(file(dir, asset, s, kind), "utf8")), stream_id: a.stream,
+      metadata: { agent_id: "decision-log-demo", action_type: kind === "data" ? "observe" : "decide" },
+    })));
+    const batch = await post(s, items); // throws on failure: later slots wait for the next run
+    writeFileSync(marker, JSON.stringify({ batch_id: batch.batch_id, size: batch.size }, null, 2));
+    log(`${s}: recorded ${items.length} files, batch ${batch.batch_id}`);
+  }
+
+  for (const [asset, a] of Object.entries(ASSETS)) {
+    const text = await pack(a.stream).catch(() => null); // the pack is a convenience copy; the next run fetches it again
+    if (text) writeFileSync(join(dir, `${asset}.pack.json`), text);
+  }
+}
+
+/** Compare every saved file with the fingerprint in the evidence pack, in stream order. Returns the problems found. */
+export function check(dir) {
+  const problems = [];
+  for (const asset of Object.keys(ASSETS)) {
+    const packPath = join(dir, `${asset}.pack.json`);
+    if (!existsSync(packPath)) { problems.push(`${asset}: no evidence pack yet`); continue; }
+    const recorded = JSON.parse(readFileSync(packPath, "utf8")).receipts.map((r) => r.record.file_hash);
+    const files = slotsOf(dir, asset, "decision").filter((s) => existsSync(join(dir, `${s}.batch.json`)))
+      .flatMap((s) => ["data", "decision"].map((kind) => file(dir, asset, s, kind)));
+    if (files.length !== recorded.length) problems.push(`${asset}: ${files.length} files here, ${recorded.length} records in the pack`);
+    files.slice(0, recorded.length).forEach((path, i) => {
+      if (sha256(readFileSync(path, "utf8")) !== recorded[i]) problems.push(`${path} does not match record ${i + 1} of the stream`);
+    });
+  }
+  return problems;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const dir = process.env.DECISION_LOG_DIR ?? "log";
+  const command = process.argv[2];
+  if (command === "run") {
+    if (!secret("TIMESTAMPED_API_KEY", "timestamped") || !secret("ANTHROPIC_API_KEY", "model")) {
+      console.error("Set TIMESTAMPED_API_KEY and ANTHROPIC_API_KEY first. Nothing was asked or recorded.");
+      process.exit(2);
+    }
+    await run({ dir }).catch((e) => { console.error(String(e?.message ?? e)); process.exit(1); });
+  } else if (command === "check") {
+    const problems = check(dir);
+    console.log(problems.length ? problems.join("\n") : "Every file matches its record.");
+    process.exit(problems.length ? 1 : 0);
+  } else {
+    console.error("Usage: node agent.mjs run | check");
+    process.exit(2);
+  }
+}

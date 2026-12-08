@@ -1,0 +1,74 @@
+# A decision log nobody can edit afterwards
+
+An AI agent makes a market call every six hours: buy, hold or sell, for Bitcoin and for Bitcoin SV, with its
+reason. Every call is recorded at [timestamped.io](https://timestamped.io) the moment it is made. Afterwards
+anyone can check, without trusting the agent, its owner or the service:
+
+- that no call was changed after it was made,
+- that no call was removed from the log or added to it later,
+- that each call existed by the time of a block on the BSV blockchain.
+
+A track record you can pick from is worth nothing. This one cannot be picked from.
+
+Nothing is traded, no money is involved, and none of this is advice. The calls are a demonstration of record
+keeping. Nobody should act on them.
+
+## What one run does
+
+1. It reads the price of both assets from the public CoinGecko API and saves what it saw as a file.
+2. It asks a model (Claude) for one call per asset, giving it that price and its own earlier calls, and saves
+   the question, the answer and the model's stated reason as a second file.
+3. It records the SHA-256 fingerprint of both files at timestamped.io, in one ordered stream per asset
+   (`btc-usd-calls`, `bsv-usd-calls`). The files themselves are not sent.
+
+The files are written before anything is recorded, and a file is never written twice. So a second run in the
+same six hours cannot ask again and keep the answer it likes better. If the model fails or declines, that is
+written down as the result of that run.
+
+## Run it
+
+Needs Node 20 or newer, an API key from your timestamped.io account and an Anthropic API key.
+
+```
+npm install
+export TIMESTAMPED_API_KEY=ts_...
+export ANTHROPIC_API_KEY=sk-ant-...
+node agent.mjs run
+```
+
+A record is permanent and counts toward your plan's monthly records (four per run). `systemd/` has the timer
+this demo runs on.
+
+## Check it
+
+Each run saves an evidence pack per asset in `log/`. A pack needs a block and the daily checkpoint, so a call
+made today checks fully from tomorrow. Take the key id from https://timestamped.io/api/v1/receipt-key.
+
+```
+curl -O https://timestamped.io/verifier/timestamped_verify.py
+python3 timestamped_verify.py pack --pack log/btc.pack.json --key-id <key id> --offline
+node agent.mjs check
+```
+
+The first command checks the stream: every record, their order with no gaps, the service's signature and the
+blocks. Look up a block hash it prints on any block explorer. The second compares every file in `log/` with
+its record. Change one character in any file and it names the file.
+
+## What this does not show
+
+- It does not show that the calls are good, or that the model really reasoned the way it says. The reason is
+  the model's own statement.
+- It does not show that the price was right. It shows what the agent was given.
+- An owner could run several logs and show only the best one. A log is worth more when it was announced
+  before it started.
+- A run that did not happen leaves no record. It shows as a gap in time, not in the numbering.
+
+Price data: [CoinGecko](https://www.coingecko.com).
+
+## Tests
+
+```
+npm test
+```
+
+The tests fake the price source, the model and the recording. They ask no model and record nothing.

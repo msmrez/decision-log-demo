@@ -1,0 +1,23 @@
+[Unit]
+Description=Decision log demo: one market call per asset, recorded
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/decision-log-demo
+Environment=DECISION_LOG_DIR=/var/lib/decision-log
+ExecStart=/usr/bin/node agent.mjs run
+# The keys are handed over as credentials: the job runs as a throwaway user and sees only these two files.
+LoadCredential=timestamped:/root/.timestamped-demo-key
+LoadCredential=model:/root/.timestamped-agent-model-key
+DynamicUser=yes
+StateDirectory=decision-log
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+MemoryMax=512M
+TimeoutStartSec=300

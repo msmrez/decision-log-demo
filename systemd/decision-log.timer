@@ -1,0 +1,10 @@
+[Unit]
+Description=Decision log demo, four times a day
+
+[Timer]
+# 20 past, clear of the daily checkpoint at 00:10 UTC. Not persistent: a missed slot stays missed and shows as a gap in time.
+OnCalendar=*-*-* 00,06,12,18:20:00 UTC
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target
