@@ -1,6 +1,6 @@
 # A decision log nobody can edit afterwards
 
-An AI agent makes a market call every six hours: buy, hold or sell, for Bitcoin and for Bitcoin SV, with its
+An AI agent makes a market call every half hour: buy, hold or sell, for Bitcoin and for Bitcoin SV, with its
 reason. Every call is recorded at [timestamped.io](https://timestamped.io) the moment it is made. Afterwards
 anyone can check, without taking the agent's, its owner's or the service's word for it:
 
@@ -26,7 +26,7 @@ keeping. Nobody should act on them.
    (`btc-usd-calls`, `bsv-usd-calls`). The files themselves are not sent.
 
 The files are written before anything is recorded, and a file is never written twice. So a second run in the
-same six hours cannot ask again and keep the answer it likes better. If the model fails or declines, that is
+same half hour cannot ask again and keep the answer it likes better. If the model fails or declines, that is
 written down as the result of that run.
 
 ## Run it
@@ -40,14 +40,16 @@ export ANTHROPIC_API_KEY=sk-ant-...
 node agent.mjs run
 ```
 
-A record is permanent and counts toward your plan's monthly records (four per run). `systemd/` has the timer
+A record is permanent and counts toward your plan's monthly records (four per run, so 192 a day). `systemd/` has the timer
 this demo runs on, and `publish.mjs` is the step that copies the log into this repository after each run.
 
 ## Check it
 
-Each run saves an evidence pack per asset in `log/`, and saves it again 90 minutes later. The newest call
-reads `UNCONFIRMED` until its transaction is in a block and the pack has been saved again. Take the key id
-from https://timestamped.io/api/v1/receipt-key.
+Each run first saves an evidence pack per asset in `log/`, then records its own call. So a pack ends with
+the call before the newest one, which has had half an hour to reach a block. If it has not yet, the check
+reads `UNCONFIRMED`: try again after the next run. A pack holds the stream's newest 1,000 records. Take the key id from https://timestamped.io/api/v1/receipt-key.
+
+The log's first calls, on 8 December 2026, were six hours apart. Since then the agent runs every half hour.
 
 ```
 curl -O https://timestamped.io/verifier/timestamped_verify.py

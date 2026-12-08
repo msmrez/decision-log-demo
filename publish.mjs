@@ -40,7 +40,7 @@ for (const name of readdirSync(state, { recursive: true })) {
 const data = summary(log);
 writeFileSync(join(log, "summary.json"), JSON.stringify(data, null, 2));
 const rows = Object.entries(data.assets).map(([asset, a]) => {
-  const lines = a.calls.slice().reverse().map((c, i, all) => {
+  const lines = a.calls.slice(-200).reverse().map((c, i, all) => {
     const next = all[i - 1]; // the call after this one, since the list is newest first
     const later = next ? `${(((next.price_usd - c.price_usd) / c.price_usd) * 100).toFixed(1)}%` : "";
     return `| ${c.slot} | $${c.price_usd.toLocaleString("en-US")} | ${c.call ?? "no call"} | ${cell(c.reason)} | ${later} | ${c.sequence ?? "not recorded"} |`;
@@ -48,14 +48,18 @@ const rows = Object.entries(data.assets).map(([asset, a]) => {
   return `## ${a.name}\n\nStream \`${a.stream}\`, pack [log/${asset}.pack.json](log/${asset}.pack.json).\n\n` +
     `| Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |\n|---|---|---|---|---|---|\n${lines.join("\n")}\n`;
 });
-writeFileSync(join(repo, "LOG.md"), `# The log so far\n\nNewest first. Nothing is traded and none of this is advice. ` +
+writeFileSync(join(repo, "LOG.md"), `# The log so far\n\nThe 200 newest calls per asset, newest first; every call is in \`log/\`. Nothing is traded and none of this is advice. ` +
   `Price data: [CoinGecko](https://www.coingecko.com). How to check it: [README](README.md#check-it).\n\n${rows.join("\n")}`);
 
 if (existsSync(web)) {
-  for (const name of ["summary.json", ...Object.keys(ASSETS).map((a) => `${a}.pack.json`)]) {
+  // The page shows the newest calls only, so it gets a short summary (and the count of all calls), not the whole log.
+  const short = { ...data, assets: Object.fromEntries(Object.entries(data.assets).map(([k, a]) => [k, { ...a, total: a.calls.length, calls: a.calls.slice(-21) }])) };
+  writeFileSync(join(web, ".summary.json.tmp"), JSON.stringify(short));
+  renameSync(join(web, ".summary.json.tmp"), join(web, "summary.json")); // a reader never sees half a file
+  for (const name of Object.keys(ASSETS).map((a) => `${a}.pack.json`)) {
     if (!existsSync(join(log, name))) continue;
     copyFileSync(join(log, name), join(web, `.${name}.tmp`));
-    renameSync(join(web, `.${name}.tmp`), join(web, name)); // a reader never sees half a file
+    renameSync(join(web, `.${name}.tmp`), join(web, name));
   }
 }
 

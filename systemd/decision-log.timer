@@ -1,12 +1,9 @@
 [Unit]
-Description=Decision log demo, four times a day
+Description=Decision log demo, every half hour
 
 [Timer]
-# 20 past, clear of the daily checkpoint at 00:10 UTC.
-OnCalendar=*-*-* 00,06,12,18:20:00 UTC
-# A second run 90 minutes later fetches the evidence packs again, which by then hold the block of the new
-# records. It asks and records nothing, unless the first run failed: then it is that slot's second try.
-OnCalendar=*-*-* 01,07,13,19:50:00 UTC
+# 20 and 50 past: one run in each half hour, clear of the daily checkpoint at 00:10 UTC.
+OnCalendar=*-*-* *:20,50:00 UTC
 RandomizedDelaySec=120
 
 [Install]

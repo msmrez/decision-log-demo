@@ -1,4 +1,4 @@
-// An AI agent that makes a market call every six hours and keeps a log nobody can edit afterwards.
+// An AI agent that makes a market call every half hour and keeps a log nobody can edit afterwards.
 // Each run: read a public price, ask the model for buy/hold/sell with a reason, save both as files,
 // then record the files' fingerprints (SHA-256) at timestamped.io, one ordered stream per asset.
 import { createHash } from "node:crypto";
@@ -26,11 +26,13 @@ const ANSWER = {
 export const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
 /** The fingerprint of this very file: each call names the code that made it, so a changed agent shows in the log. */
 const CODE_SHA256 = sha256(readFileSync(fileURLToPath(import.meta.url), "utf8"));
-/** The six-hour slot a moment falls in, e.g. 2026-12-08T06Z. One call per asset per slot, ever. */
-export const slotOf = (now) => `${now.toISOString().slice(0, 11)}${String(Math.floor(now.getUTCHours() / 6) * 6).padStart(2, "0")}Z`;
+/** The half-hour slot a moment falls in, e.g. 2026-12-08T1230Z. One call per asset per slot, ever. */
+export const slotOf = (now) => `${now.toISOString().slice(0, 13)}${now.getUTCMinutes() < 30 ? "00" : "30"}Z`;
+/** Time order of slot names. The log's first slots were six hours wide and are named by the hour alone (2026-12-08T06Z). */
+const inTime = (a, b) => (a.length === 14 ? `${a.slice(0, 13)}00Z` : a).localeCompare(b.length === 14 ? `${b.slice(0, 13)}00Z` : b);
 const file = (dir, asset, slot, kind) => join(dir, asset, `${slot}.${kind}.json`);
 const slotsOf = (dir, asset, kind) => (existsSync(join(dir, asset)) ? readdirSync(join(dir, asset)) : [])
-  .filter((f) => f.endsWith(`.${kind}.json`)).map((f) => f.split(".")[0]).sort();
+  .filter((f) => f.endsWith(`.${kind}.json`)).map((f) => f.split(".")[0]).sort(inTime);
 
 /** Write a file that must never change: whole or not at all (a full disk leaves no half file), and never over an existing one. */
 function writeOnce(path, text) {
@@ -103,6 +105,13 @@ async function fetchPack(stream) {
  * 2. slots are recorded oldest first and recording stops at the first failure, so stream order is time order.
  */
 export async function run({ dir, now = new Date(), prices = fetchPrices, decide = askModel, post = postBatch, pack = fetchPack, log = console.log }) {
+  // The packs are saved first, before this run adds records: they then end with the previous run's records,
+  // which have had half an hour to reach a block, so a pack normally checks as VALID and not as UNCONFIRMED.
+  for (const [asset, a] of Object.entries(ASSETS)) {
+    const text = await pack(a.stream).catch(() => null); // a convenience copy; the next run fetches it again
+    if (text) writeFileSync(join(dir, `${asset}.pack.json`), text);
+  }
+
   const slot = slotOf(now);
   const todo = Object.keys(ASSETS).filter((asset) => !existsSync(file(dir, asset, slot, "decision")));
   if (todo.length) {
@@ -130,7 +139,7 @@ export async function run({ dir, now = new Date(), prices = fetchPrices, decide 
     }
   }
 
-  const slots = [...new Set(Object.keys(ASSETS).flatMap((asset) => slotsOf(dir, asset, "decision")))].sort();
+  const slots = [...new Set(Object.keys(ASSETS).flatMap((asset) => slotsOf(dir, asset, "decision")))].sort(inTime);
   for (const s of slots) {
     const marker = join(dir, `${s}.batch.json`);
     if (existsSync(marker)) continue;
@@ -144,10 +153,6 @@ export async function run({ dir, now = new Date(), prices = fetchPrices, decide 
     log(batch.conflict ? `${s}: NOT recorded, the service already holds other files for this slot` : `${s}: recorded ${items.length} files, batch ${batch.batch_id}`);
   }
 
-  for (const [asset, a] of Object.entries(ASSETS)) {
-    const text = await pack(a.stream).catch(() => null); // the pack is a convenience copy; the next run fetches it again
-    if (text) writeFileSync(join(dir, `${asset}.pack.json`), text);
-  }
 }
 
 /** Compare every saved file with the fingerprint in the evidence pack, in stream order. Returns the problems found. */
@@ -161,7 +166,8 @@ export function check(dir) {
     const files = slotsOf(dir, asset, "decision").filter(recordedSlot).flatMap((s) => ["data", "decision"].map((kind) => file(dir, asset, s, kind)));
     // File n of the log is record n of the stream. A pack holds the last 1,000 records, so match by number, not by position.
     const last = receipts.length ? receipts[receipts.length - 1].record.sequence : 0;
-    if (files.length !== last) problems.push(`${asset}: ${files.length} files here, but the pack ends at record ${last}`);
+    // The newest files may not be in the pack yet (it is saved before a run records). Fewer files than records is a problem.
+    if (files.length < last) problems.push(`${asset}: ${files.length} files here, but the pack ends at record ${last}`);
     for (const { record } of receipts) {
       const path = files[record.sequence - 1];
       if (path && sha256(readFileSync(path, "utf8")) !== record.file_hash) problems.push(`${path} does not match record ${record.sequence} of the stream`);
