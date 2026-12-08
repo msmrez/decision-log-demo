@@ -51,8 +51,9 @@ writeFileSync(join(repo, "LOG.md"), `# The log so far\n\nThe 48 newest calls per
   `Price data: [CoinGecko](https://www.coingecko.com). How to check it: [README](README.md#check-it).\n\n${rows.join("\n")}`);
 
 if (existsSync(web)) {
-  // The page shows the newest calls only, so it gets a short summary (and the count of all calls), not the whole log.
-  const short = { ...data, assets: Object.fromEntries(Object.entries(data.assets).map(([k, a]) => [k, { ...a, total: a.calls.length, calls: a.calls.slice(-21) }])) };
+  // The page shows the newest calls only, so it gets a short summary: those calls, the count of all calls, and
+  // the last week (336 half hours) as bare points for its price chart.
+  const short = { ...data, assets: Object.fromEntries(Object.entries(data.assets).map(([k, a]) => [k, { ...a, total: a.calls.length, series: a.calls.slice(-336).map((c) => [c.at, c.price_usd, c.call]), calls: a.calls.slice(-21) }])) };
   writeFileSync(join(web, ".summary.json.tmp"), JSON.stringify(short));
   renameSync(join(web, ".summary.json.tmp"), join(web, "summary.json")); // a reader never sees half a file
   for (const name of Object.keys(ASSETS).map((a) => `${a}.pack.json`)) {
