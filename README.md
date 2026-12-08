@@ -21,6 +21,7 @@ keeping. Nobody should act on them.
 2. It asks a model (Claude) for one call per asset, giving it that price and its own earlier calls, and saves
    the question, the answer and the model's stated reason as a second file. That file also holds the standing
    instructions the agent ran under and the fingerprint of its code, so a change to either shows in the log.
+   (The first two calls, of 8 December 2026 06:00 UTC, were made before this was added.)
 3. It records the SHA-256 fingerprint of both files at timestamped.io, in one ordered stream per asset
    (`btc-usd-calls`, `bsv-usd-calls`). The files themselves are not sent.
 
