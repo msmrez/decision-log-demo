@@ -2,7 +2,7 @@
 // Each run: read a public price, ask the model for buy/hold/sell with a reason, save both as files,
 // then record the files' fingerprints (SHA-256) at timestamped.io, one ordered stream per asset.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -30,6 +30,12 @@ const file = (dir, asset, slot, kind) => join(dir, asset, `${slot}.${kind}.json`
 const slotsOf = (dir, asset, kind) => (existsSync(join(dir, asset)) ? readdirSync(join(dir, asset)) : [])
   .filter((f) => f.endsWith(`.${kind}.json`)).map((f) => f.split(".")[0]).sort();
 
+/** Write a file that must never change: whole or not at all (a full disk leaves no half file), and never over an existing one. */
+function writeOnce(path, text) {
+  writeFileSync(`${path}.tmp`, text);
+  try { linkSync(`${path}.tmp`, path); } finally { unlinkSync(`${path}.tmp`); } // link fails if the file exists
+}
+
 /** The key from the environment, or from a systemd credential file of that name. */
 function secret(env, credential) {
   if (process.env[env]) return process.env[env];
@@ -51,7 +57,8 @@ async function fetchPrices() {
 /** One model call. Whatever comes back is the slot's result, a refusal or an unreadable answer included. */
 async function askModel(asset, data, history) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
-  const client = new Anthropic({ apiKey: secret("ANTHROPIC_API_KEY", "model") });
+  // Short limits: the whole run must end well inside the job's five minutes, or a kill leaves a slot half made.
+  const client = new Anthropic({ apiKey: secret("ANTHROPIC_API_KEY", "model"), timeout: 60_000, maxRetries: 1 });
   const question = JSON.stringify({ asset: ASSETS[asset].name, latest: data, your_earlier_calls: history });
   const res = await client.beta.messages.create({
     model: MODEL, max_tokens: 16000, system: SYSTEM,
@@ -67,13 +74,18 @@ async function askModel(asset, data, history) {
 }
 
 async function postBatch(slot, items) {
+  const headers = { Authorization: `Bearer ${secret("TIMESTAMPED_API_KEY", "timestamped")}`, "Content-Type": "application/json", "User-Agent": "decision-log-demo" };
   const res = await fetch(`${API}/timestamp/batch`, {
     method: "POST", signal: AbortSignal.timeout(30_000),
-    headers: { Authorization: `Bearer ${secret("TIMESTAMPED_API_KEY", "timestamped")}`, "Content-Type": "application/json", "Idempotency-Key": `decision-log-${slot}`, "User-Agent": "decision-log-demo" },
-    body: JSON.stringify({ method: "merkle", items }),
+    headers: { ...headers, "Idempotency-Key": `decision-log-${slot}` }, body: JSON.stringify({ method: "merkle", items }),
   });
   const body = await res.json().catch(() => null);
+  // 409: this slot was recorded before with other files (the log folder was lost and made again). It can never be recorded.
+  if (res.status === 409) return { conflict: true, detail: body?.detail ?? null };
   if (res.status !== 202) throw new Error(`recording ${slot} failed (${res.status}): ${JSON.stringify(body?.detail ?? body)}`);
+  if (body.state === "failed") { // a repeat of a request whose anchor could not be started: start it again
+    await fetch(`${API}/timestamp/batch/${body.batch_id}/reanchor`, { method: "POST", headers, signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  }
   return body;
 }
 
@@ -97,7 +109,7 @@ export async function run({ dir, now = new Date(), prices = fetchPrices, decide 
       mkdirSync(join(dir, asset), { recursive: true });
       const dataPath = file(dir, asset, slot, "data");
       if (!existsSync(dataPath)) {
-        writeFileSync(dataPath, JSON.stringify({ asset, slot, fetched_at: now.toISOString(), source: "CoinGecko public API", ...seen[asset] }, null, 2), { flag: "wx" });
+        writeOnce(dataPath, JSON.stringify({ asset, slot, fetched_at: now.toISOString(), source: "CoinGecko public API", ...seen[asset] }, null, 2));
       }
       const dataText = readFileSync(dataPath, "utf8");
       const history = slotsOf(dir, asset, "decision").slice(-8).map((s) => {
@@ -110,7 +122,7 @@ export async function run({ dir, now = new Date(), prices = fetchPrices, decide 
       } catch (e) {
         answer = { model: MODEL, call: null, reason: null, error: String(e?.message ?? e) }; // a failed call is the slot's result too
       }
-      writeFileSync(file(dir, asset, slot, "decision"), JSON.stringify({ asset, slot, data_sha256: sha256(dataText), ...answer }, null, 2), { flag: "wx" });
+      writeOnce(file(dir, asset, slot, "decision"), JSON.stringify({ asset, slot, data_sha256: sha256(dataText), ...answer }, null, 2));
       log(`${slot} ${asset}: ${answer.call ?? "no call"}`);
     }
   }
@@ -119,13 +131,14 @@ export async function run({ dir, now = new Date(), prices = fetchPrices, decide 
   for (const s of slots) {
     const marker = join(dir, `${s}.batch.json`);
     if (existsSync(marker)) continue;
-    const items = Object.entries(ASSETS).flatMap(([asset, a]) => ["data", "decision"].filter((kind) => existsSync(file(dir, asset, s, kind))).map((kind) => ({
+    // Only assets whose call was made: a run cut short may leave a price file without one, and that is never recorded.
+    const items = Object.entries(ASSETS).filter(([asset]) => existsSync(file(dir, asset, s, "decision"))).flatMap(([asset, a]) => ["data", "decision"].map((kind) => ({
       file_hash: sha256(readFileSync(file(dir, asset, s, kind), "utf8")), stream_id: a.stream,
       metadata: { agent_id: "decision-log-demo", action_type: kind === "data" ? "observe" : "decide" },
     })));
     const batch = await post(s, items); // throws on failure: later slots wait for the next run
-    writeFileSync(marker, JSON.stringify({ batch_id: batch.batch_id, size: batch.size }, null, 2));
-    log(`${s}: recorded ${items.length} files, batch ${batch.batch_id}`);
+    writeFileSync(marker, JSON.stringify(batch.conflict ? { not_recorded: batch.detail ?? "conflict" } : { batch_id: batch.batch_id, size: batch.size }, null, 2));
+    log(batch.conflict ? `${s}: NOT recorded, the service already holds other files for this slot` : `${s}: recorded ${items.length} files, batch ${batch.batch_id}`);
   }
 
   for (const [asset, a] of Object.entries(ASSETS)) {
@@ -140,13 +153,16 @@ export function check(dir) {
   for (const asset of Object.keys(ASSETS)) {
     const packPath = join(dir, `${asset}.pack.json`);
     if (!existsSync(packPath)) { problems.push(`${asset}: no evidence pack yet`); continue; }
-    const recorded = JSON.parse(readFileSync(packPath, "utf8")).receipts.map((r) => r.record.file_hash);
-    const files = slotsOf(dir, asset, "decision").filter((s) => existsSync(join(dir, `${s}.batch.json`)))
-      .flatMap((s) => ["data", "decision"].map((kind) => file(dir, asset, s, kind)));
-    if (files.length !== recorded.length) problems.push(`${asset}: ${files.length} files here, ${recorded.length} records in the pack`);
-    files.slice(0, recorded.length).forEach((path, i) => {
-      if (sha256(readFileSync(path, "utf8")) !== recorded[i]) problems.push(`${path} does not match record ${i + 1} of the stream`);
-    });
+    const receipts = JSON.parse(readFileSync(packPath, "utf8")).receipts;
+    const recordedSlot = (s) => { const m = join(dir, `${s}.batch.json`); return existsSync(m) && Boolean(JSON.parse(readFileSync(m, "utf8")).batch_id); };
+    const files = slotsOf(dir, asset, "decision").filter(recordedSlot).flatMap((s) => ["data", "decision"].map((kind) => file(dir, asset, s, kind)));
+    // File n of the log is record n of the stream. A pack holds the last 1,000 records, so match by number, not by position.
+    const last = receipts.length ? receipts[receipts.length - 1].record.sequence : 0;
+    if (files.length !== last) problems.push(`${asset}: ${files.length} files here, but the pack ends at record ${last}`);
+    for (const { record } of receipts) {
+      const path = files[record.sequence - 1];
+      if (path && sha256(readFileSync(path, "utf8")) !== record.file_hash) problems.push(`${path} does not match record ${record.sequence} of the stream`);
+    }
   }
   return problems;
 }

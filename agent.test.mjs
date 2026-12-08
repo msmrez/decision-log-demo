@@ -15,7 +15,7 @@ function world() {
     prices: async () => ({ btc: { price_usd: 47000 }, bsv: { price_usd: 14 } }),
     decide: async (asset, data, history) => { w.asked.push({ asset, history }); return { model: "fake", call: w.call, reason: "because" }; },
     post: async (slot, items) => { if (w.failPost) throw new Error("down"); w.posted.push({ slot, items }); return { batch_id: `b-${slot}`, size: items.length }; },
-    pack: async (stream) => JSON.stringify({ receipts: w.posted.flatMap((p) => p.items).filter((i) => i.stream_id === stream).map((i) => ({ record: { file_hash: i.file_hash } })) }),
+    pack: async (stream) => JSON.stringify({ receipts: w.posted.flatMap((p) => p.items).filter((i) => i.stream_id === stream).map((i, n) => ({ record: { file_hash: i.file_hash, sequence: n + 1 } })) }),
   };
   return w;
 }
@@ -85,4 +85,39 @@ test("check catches a file changed after it was recorded", async () => {
   writeFileSync(path, readFileSync(path, "utf8").replace('"hold"', '"buy"'));
   assert.equal(check(w.dir).length, 1);
   assert.match(check(w.dir)[0], /does not match record 2/);
+});
+
+test("a run cut short after one asset records only the finished asset, and check stays clean", async () => {
+  const w = world();
+  let n = 0;
+  w.deps.decide = async () => { if (++n === 2) await new Promise(() => {}); return { model: "fake", call: "hold", reason: "r" }; };
+  const cut = run({ ...w.deps, now: at("2026-12-08T06:20:00Z") }); // never ends: stands for a killed job
+  await new Promise((r) => setTimeout(r, 50));
+  void cut;
+  w.deps.decide = async () => ({ model: "fake", call: "buy", reason: "r" });
+  await run({ ...w.deps, now: at("2026-12-08T12:20:00Z") });
+  assert.deepEqual(w.posted.map((p) => [p.slot, p.items.length]), [["2026-12-08T06Z", 2], ["2026-12-08T12Z", 4]]);
+  assert.deepEqual(check(w.dir), []);
+});
+
+test("a slot the service refuses as a conflict is marked and does not block later slots", async () => {
+  const w = world();
+  const post = w.deps.post;
+  w.deps.post = async (slot, items) => (slot === "2026-12-08T06Z" ? { conflict: true, detail: "other body" } : post(slot, items));
+  await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
+  await run({ ...w.deps, now: at("2026-12-08T12:20:00Z") });
+  assert.deepEqual(w.posted.map((p) => p.slot), ["2026-12-08T12Z"]);
+  assert.deepEqual(check(w.dir), []);
+});
+
+test("check matches by record number when the pack no longer holds the oldest records", async () => {
+  const w = world();
+  await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
+  await run({ ...w.deps, now: at("2026-12-08T12:20:00Z") });
+  const full = w.deps.pack;
+  for (const asset of ["btc", "bsv"]) {
+    const p = JSON.parse(await full(`${asset}-usd-calls`));
+    writeFileSync(join(w.dir, `${asset}.pack.json`), JSON.stringify({ receipts: p.receipts.slice(2) }));
+  }
+  assert.deepEqual(check(w.dir), []);
 });

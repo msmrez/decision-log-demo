@@ -2,13 +2,13 @@
 
 An AI agent makes a market call every six hours: buy, hold or sell, for Bitcoin and for Bitcoin SV, with its
 reason. Every call is recorded at [timestamped.io](https://timestamped.io) the moment it is made. Afterwards
-anyone can check, without trusting the agent, its owner or the service:
+anyone can check, without taking the agent's, its owner's or the service's word for it:
 
 - that no call was changed after it was made,
 - that no call was removed from the log or added to it later,
 - that each call existed by the time of a block on the BSV blockchain.
 
-A track record you can pick from is worth nothing. This one cannot be picked from.
+A track record that can be edited afterwards is worth nothing. This one cannot be.
 
 Nothing is traded, no money is involved, and none of this is advice. The calls are a demonstration of record
 keeping. Nobody should act on them.
@@ -59,8 +59,12 @@ its record. Change one character in any file and it names the file.
 - It does not show that the calls are good, or that the model really reasoned the way it says. The reason is
   the model's own statement.
 - It does not show that the price was right. It shows what the agent was given.
-- An owner could run several logs and show only the best one. A log is worth more when it was announced
-  before it started.
+- It does not show that the owner asked only once. An owner could ask the model in private first and record
+  only the answer they like, or run several logs and show the best one. What is proven is that a call has not
+  changed since it was recorded and that its place in the log is fixed. A log is worth more when it was
+  announced before it started.
+- It does not check by itself that a call was recorded on time. The block time in the pack shows when each
+  call was recorded; compare it with the time in the file.
 - A run that did not happen leaves no record. It shows as a gap in time, not in the numbering.
 
 Price data: [CoinGecko](https://www.coingecko.com).
