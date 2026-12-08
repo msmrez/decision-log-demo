@@ -2,10 +2,10 @@
 Description=Decision log demo, four times a day
 
 [Timer]
-# 20 past, clear of the daily checkpoint at 00:10 UTC. Not persistent: a missed slot stays missed and shows as a gap in time.
+# 20 past, clear of the daily checkpoint at 00:10 UTC.
 OnCalendar=*-*-* 00,06,12,18:20:00 UTC
-# A second run 90 minutes later asks nothing and records nothing: it only fetches the evidence packs again,
-# which by then hold the block of the new records.
+# A second run 90 minutes later fetches the evidence packs again, which by then hold the block of the new
+# records. It asks and records nothing, unless the first run failed: then it is that slot's second try.
 OnCalendar=*-*-* 01,07,13,19:50:00 UTC
 RandomizedDelaySec=120
 

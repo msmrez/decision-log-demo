@@ -4,5 +4,7 @@ Description=Decision log demo: publish the log after a run
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/decision-log-demo
+# Git reads its settings and its key from the home folder.
+Environment=HOME=/root
 ExecStart=/usr/bin/node publish.mjs
 TimeoutStartSec=120

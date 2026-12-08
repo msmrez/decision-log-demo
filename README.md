@@ -43,8 +43,9 @@ this demo runs on, and `publish.mjs` is the step that copies the log into this r
 
 ## Check it
 
-Each run saves an evidence pack per asset in `log/`. A pack needs a block and the daily checkpoint, so a call
-made today checks fully from tomorrow. Take the key id from https://timestamped.io/api/v1/receipt-key.
+Each run saves an evidence pack per asset in `log/`, and saves it again 90 minutes later. The newest call
+reads `UNCONFIRMED` until its transaction is in a block and the pack has been saved again. Take the key id
+from https://timestamped.io/api/v1/receipt-key.
 
 ```
 curl -O https://timestamped.io/verifier/timestamped_verify.py

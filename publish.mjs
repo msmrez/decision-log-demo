@@ -2,7 +2,7 @@
 // If the folder in WEB_DIR exists, the same data is also written there for the results page.
 // A call that is already published is never replaced: if a saved file differs from the published one, nothing is pushed.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ASSETS, summary } from "./agent.mjs";
@@ -12,11 +12,21 @@ const state = process.env.DECISION_LOG_DIR ?? "/var/lib/private/decision-log";
 const web = process.env.WEB_DIR ?? "/var/www/v2.timestamped.io/samples/decision-log";
 const log = join(repo, "log");
 const git = (...args) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8" });
-const cell = (text) => String(text ?? "").replace(/[\r\n|<>`\[\]]/g, " ").slice(0, 400); // model text is not trusted in a table
+const cell = (text) => String(text ?? "").replace(/https?:\/\//g, "").replace(/[\r\n|<>`\[\]*_]/g, " ").slice(0, 400); // model text is not trusted in a table
+// The agent's folder belongs to another user. Only its own kinds of file are taken, and only real files:
+// a link planted there must never make this job copy something else into a public repository.
+const OURS = /^((btc|bsv)\/[0-9T-]+Z\.(data|decision)\.json|[0-9T-]+Z\.batch\.json|(btc|bsv)\.pack\.json)$/;
+
+if (git("rev-parse", "--abbrev-ref", "HEAD").trim() !== "main") {
+  console.error("This checkout is not on main. Nothing was published.");
+  process.exit(1);
+}
+git("pull", "-q", "--ff-only", "origin", "main"); // stops here, loudly, if the two have grown apart
+
 
 for (const name of readdirSync(state, { recursive: true })) {
-  if (!name.endsWith(".json")) continue;
   const from = join(state, name), to = join(log, name);
+  if (!OURS.test(name) || !lstatSync(from).isFile()) continue;
   const fixed = /\.(data|decision)\.json$/.test(name);
   if (fixed && existsSync(to) && readFileSync(to, "utf8") !== readFileSync(from, "utf8")) {
     console.error(`${name} differs from the published copy. Nothing was published.`);
@@ -51,7 +61,7 @@ if (existsSync(web)) {
 
 git("add", "--", "log", "LOG.md");
 if (git("diff", "--cached", "--name-only").trim()) {
-  git("commit", "-q", "-m", `Log up to ${data.updated ?? "now"}`);
+  git("commit", "-q", "-m", `Log up to ${data.updated ?? "now"}`, "--", "log", "LOG.md"); // these paths only, whatever else is staged
   git("push", "-q", "origin", "HEAD:main"); // one fixed place, never forced
   console.log(`published the log up to ${data.updated}`);
 } else {
