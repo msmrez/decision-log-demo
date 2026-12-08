@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ASSETS, summary } from "./agent.mjs";
+import { LOGS, summary } from "./agent.mjs";
 
 const repo = dirname(fileURLToPath(import.meta.url));
 const state = process.env.DECISION_LOG_DIR ?? "/var/lib/private/decision-log";
@@ -15,7 +15,7 @@ const git = (...args) => execFileSync("git", ["-C", repo, ...args], { encoding: 
 const cell = (text) => String(text ?? "").replace(/https?:\/\//g, "").replace(/[\r\n|<>`\[\]*_]/g, " ").slice(0, 400); // model text is not trusted in a table
 // The agent's folder belongs to another user. Only its own kinds of file are taken, and only real files:
 // a link planted there must never make this job copy something else into a public repository.
-const OURS = /^((btc|bsv)\/[0-9T-]+Z\.(data|decision)\.json|[0-9T-]+Z\.batch\.json|(btc|bsv)\.pack\.json)$/;
+const OURS = /^((btc|eth|bsv)\/[0-9T-]+Z\.(data|decision)\.json|[0-9T-]+Z\.batch\.json|(btc|eth|bsv)\.pack\.json)$/;
 
 if (git("rev-parse", "--abbrev-ref", "HEAD").trim() !== "main") {
   console.error("This checkout is not on main. Nothing was published.");
@@ -44,7 +44,7 @@ const rows = Object.entries(data.assets).map(([asset, a]) => {
     const later = next ? `${(((next.price_usd - c.price_usd) / c.price_usd) * 100).toFixed(1)}%` : "";
     return `| ${c.slot} | $${c.price_usd.toLocaleString("en-US")} | ${c.call ?? "no call"} | ${cell(c.reason)} | ${later} | ${c.sequence ?? "not recorded"} |`;
   });
-  return `## ${a.name}\n\nStream \`${a.stream}\`, ${a.calls.length} calls so far. Evidence pack: https://timestamped.io/samples/decision-log/${asset}.pack.json\n\n` +
+  return `## ${a.name}\n\n${a.ended ? `This log was stopped on ${a.ended}. Its records stay and can still be checked. ` : ""}Stream \`${a.stream}\`, ${a.calls.length} calls${a.ended ? "" : " so far"}. Evidence pack: https://timestamped.io/samples/decision-log/${asset}.pack.json\n\n` +
     `| Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |\n|---|---|---|---|---|---|\n${lines.join("\n")}\n`;
 });
 writeFileSync(join(repo, "LOG.md"), `# The log so far\n\nThe 48 newest calls per asset (one day), newest first; every call is in \`log/\`. Nothing is traded and none of this is advice. ` +
@@ -56,7 +56,7 @@ if (existsSync(web)) {
   const short = { ...data, assets: Object.fromEntries(Object.entries(data.assets).map(([k, a]) => [k, { ...a, total: a.calls.length, series: a.calls.slice(-336).map((c) => [c.at, c.price_usd, c.call]), calls: a.calls.slice(-21) }])) };
   writeFileSync(join(web, ".summary.json.tmp"), JSON.stringify(short));
   renameSync(join(web, ".summary.json.tmp"), join(web, "summary.json")); // a reader never sees half a file
-  for (const name of Object.keys(ASSETS).map((a) => `${a}.pack.json`)) {
+  for (const name of Object.keys(LOGS).map((a) => `${a}.pack.json`)) {
     if (!existsSync(join(log, name))) continue;
     copyFileSync(join(log, name), join(web, `.${name}.tmp`));
     renameSync(join(web, `.${name}.tmp`), join(web, name));

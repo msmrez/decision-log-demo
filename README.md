@@ -1,6 +1,6 @@
 # A decision log you can check
 
-An AI agent makes a market call every half hour: buy, hold or sell, for Bitcoin and for Bitcoin SV, with its
+An AI agent makes a market call every half hour: buy, hold or sell, for Bitcoin and for Ethereum, with its
 reason. Every call is recorded at [timestamped.io](https://timestamped.io) right after it is made. Afterwards
 anyone can check, without asking the agent or its owner:
 
@@ -23,7 +23,7 @@ keeping. Nobody should act on them.
    instructions the agent ran under and the fingerprint of its code, so a change to either shows in the log.
    (The first two calls, of 8 December 2026 06:00 UTC, were made before this was added.)
 3. It records the SHA-256 fingerprint of both files at timestamped.io, in one ordered stream per asset
-   (`btc-usd-calls`, `bsv-usd-calls`). The files themselves are not sent.
+   (`btc-usd-calls`, `eth-usd-calls`). The files themselves are not sent.
 
 The files are written before anything is recorded, and a file is never written twice. So a second run in the
 same half hour does not ask again, and an answer recorded once cannot be replaced by another. If the model fails or declines, that is
@@ -53,9 +53,15 @@ reads `UNCONFIRMED`: try again after the next run. A pack holds the stream's new
 The log's first call was made at 06:40 UTC on 8 December 2026, when the agent ran every six hours. Since
 then it runs every half hour.
 
+Until 8 December 2026 the second asset was Bitcoin SV. That log was stopped the same day and the Ethereum log
+began. Nothing was removed: the Bitcoin SV files are still in `log/bsv/`, their records are still in the
+stream `bsv-usd-calls`, and `node agent.mjs check` still compares them. A stopped log is listed under `ENDED`
+in `agent.mjs`.
+
 ```
-curl -o log/btc.pack.json https://timestamped.io/samples/decision-log/btc.pack.json
-curl -o log/bsv.pack.json https://timestamped.io/samples/decision-log/bsv.pack.json
+curl -fo log/btc.pack.json https://timestamped.io/samples/decision-log/btc.pack.json
+curl -fo log/eth.pack.json https://timestamped.io/samples/decision-log/eth.pack.json
+curl -fo log/bsv.pack.json https://timestamped.io/samples/decision-log/bsv.pack.json
 curl -O https://timestamped.io/verifier/timestamped_verify.py
 python3 timestamped_verify.py pack --pack log/btc.pack.json --key-id <key id> --offline
 node agent.mjs check

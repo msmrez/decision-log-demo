@@ -1,4 +1,4 @@
-// An AI agent that makes a market call every half hour and keeps a log nobody can edit afterwards.
+// An AI agent that makes a market call every half hour and keeps a log in which a later change shows.
 // Each run: read a public price, ask the model for buy/hold/sell with a reason, save both as files,
 // then record the files' fingerprints (SHA-256) at timestamped.io, one ordered stream per asset.
 import { createHash } from "node:crypto";
@@ -8,8 +8,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const ASSETS = {
   btc: { id: "bitcoin", name: "Bitcoin (BTC)", stream: "btc-usd-calls" },
-  bsv: { id: "bitcoin-cash-sv", name: "Bitcoin SV (BSV)", stream: "bsv-usd-calls" },
+  eth: { id: "ethereum", name: "Ethereum (ETH)", stream: "eth-usd-calls" },
 };
+// A log that was stopped. It gets no new calls. Its files and records stay: they are still checked, shown and published.
+export const ENDED = {
+  bsv: { name: "Bitcoin SV (BSV)", stream: "bsv-usd-calls", ended: "2026-12-08" },
+};
+export const LOGS = { ...ASSETS, ...ENDED };
 const API = "https://timestamped.io/api/v1";
 const PRICE_URL = "https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true&ids=" +
   Object.values(ASSETS).map((a) => a.id).join(",");
@@ -107,13 +112,15 @@ async function fetchPack(stream) {
 export async function run({ dir, now = new Date(), prices = fetchPrices, decide = askModel, post = postBatch, pack = fetchPack, log = console.log }) {
   // The packs are saved first, before this run adds records: they then end with the previous run's records,
   // which have had half an hour to reach a block, so a pack normally checks as VALID and not as UNCONFIRMED.
-  for (const [asset, a] of Object.entries(ASSETS)) {
+  for (const [asset, a] of Object.entries(LOGS)) {
     const text = await pack(a.stream).catch(() => null); // a convenience copy; the next run fetches it again
     if (text) writeFileSync(join(dir, `${asset}.pack.json`), text);
   }
 
   const slot = slotOf(now);
-  const todo = Object.keys(ASSETS).filter((asset) => !existsSync(file(dir, asset, slot, "decision")));
+  // A slot that has its marker is closed: its one batch was sent. Nothing more is asked in it, or a coin added
+  // to the agent in that half hour would get files that no batch ever records.
+  const todo = existsSync(join(dir, `${slot}.batch.json`)) ? [] : Object.keys(ASSETS).filter((asset) => !existsSync(file(dir, asset, slot, "decision")));
   if (todo.length) {
     const seen = await prices();
     for (const asset of todo) {
@@ -139,12 +146,13 @@ export async function run({ dir, now = new Date(), prices = fetchPrices, decide 
     }
   }
 
-  const slots = [...new Set(Object.keys(ASSETS).flatMap((asset) => slotsOf(dir, asset, "decision")))].sort(inTime);
+  // Every log, a stopped one included: a call of its last run that could not be recorded then is still recorded now.
+  const slots = [...new Set(Object.keys(LOGS).flatMap((asset) => slotsOf(dir, asset, "decision")))].sort(inTime);
   for (const s of slots) {
     const marker = join(dir, `${s}.batch.json`);
     if (existsSync(marker)) continue;
     // Only assets whose call was made: a run cut short may leave a price file without one, and that is never recorded.
-    const items = Object.entries(ASSETS).filter(([asset]) => existsSync(file(dir, asset, s, "decision"))).flatMap(([asset, a]) => ["data", "decision"].map((kind) => ({
+    const items = Object.entries(LOGS).filter(([asset]) => existsSync(file(dir, asset, s, "decision"))).flatMap(([asset, a]) => ["data", "decision"].map((kind) => ({
       file_hash: sha256(readFileSync(file(dir, asset, s, kind), "utf8")), stream_id: a.stream,
       metadata: { agent_id: "decision-log-demo", action_type: kind === "data" ? "observe" : "decide" },
     })));
@@ -158,7 +166,7 @@ export async function run({ dir, now = new Date(), prices = fetchPrices, decide 
 /** Compare every saved file with the fingerprint in the evidence pack, in stream order. Returns the problems found. */
 export function check(dir) {
   const problems = [];
-  for (const asset of Object.keys(ASSETS)) {
+  for (const asset of Object.keys(LOGS)) {
     const packPath = join(dir, `${asset}.pack.json`);
     if (!existsSync(packPath)) { problems.push(`${asset}: no evidence pack yet`); continue; }
     const receipts = JSON.parse(readFileSync(packPath, "utf8")).receipts;
@@ -180,7 +188,7 @@ export function check(dir) {
 /** The log as one object for people to read: every call with its price, the model's stated reason and its record. */
 export function summary(dir) {
   const out = { updated: null, assets: {} };
-  for (const [asset, a] of Object.entries(ASSETS)) {
+  for (const [asset, a] of Object.entries(LOGS)) {
     const packPath = join(dir, `${asset}.pack.json`);
     const pack = existsSync(packPath) ? JSON.parse(readFileSync(packPath, "utf8")) : { receipts: [], evidence: {} };
     const bySequence = new Map(pack.receipts.map((r) => [r.record.sequence, r]));
@@ -197,7 +205,8 @@ export function summary(dir) {
         call: d.call, reason: d.reason, model: d.model, instructions: d.instructions ?? null, question: d.question ?? null,
         sequence, txid, in_block: Boolean(txid && pack.evidence?.[txid]) };
     });
-    out.assets[asset] = { name: a.name, stream: a.stream, calls };
+    if (a.ended && !calls.length) continue; // a stopped log that never had a call here is not listed
+    out.assets[asset] = { name: a.name, stream: a.stream, ...(a.ended ? { ended: a.ended } : {}), calls };
   }
   return out;
 }

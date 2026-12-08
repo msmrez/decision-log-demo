@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { check, run, sha256, slotOf } from "./agent.mjs";
+import { check, run, sha256, slotOf, summary } from "./agent.mjs";
 
 const at = (iso) => new Date(iso);
 function world() {
@@ -12,7 +12,7 @@ function world() {
   const w = { dir, asked: [], posted: [], failPost: false, call: "hold" };
   w.deps = {
     dir, log: () => {},
-    prices: async () => ({ btc: { price_usd: 47000 }, bsv: { price_usd: 14 } }),
+    prices: async () => ({ btc: { price_usd: 47000 }, eth: { price_usd: 1400 } }),
     decide: async (asset, data, history) => { w.asked.push({ asset, history }); return { model: "fake", call: w.call, reason: "because" }; },
     post: async (slot, items) => { if (w.failPost) throw new Error("down"); w.posted.push({ slot, items }); return { batch_id: `b-${slot}`, size: items.length }; },
     pack: async (stream) => JSON.stringify({ receipts: w.posted.flatMap((p) => p.items).filter((i) => i.stream_id === stream).map((i, n) => ({ record: { file_hash: i.file_hash, sequence: n + 1 } })) }),
@@ -31,7 +31,7 @@ test("a slot is half an hour wide, in UTC", () => {
 
 test("the first slots, named by the hour alone, keep their place in time", async () => {
   const w = world();
-  for (const asset of ["btc", "bsv"]) { // two calls from when a slot was six hours wide
+  for (const asset of ["btc", "eth"]) { // two calls from when a slot was six hours wide
     mkdirSync(join(w.dir, asset));
     for (const [slot, price] of [["2026-12-08T06Z", 1], ["2026-12-08T12Z", 2]]) {
       writeFileSync(join(w.dir, asset, `${slot}.data.json`), JSON.stringify({ price_usd: price, fetched_at: `${slot.slice(0, 13)}:20:00.000Z` }));
@@ -49,9 +49,9 @@ test("the first slots, named by the hour alone, keep their place in time", async
 test("one run asks once per asset and records four fingerprints in two streams", async () => {
   const w = world();
   await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
-  assert.deepEqual(w.asked.map((a) => a.asset), ["btc", "bsv"]);
+  assert.deepEqual(w.asked.map((a) => a.asset), ["btc", "eth"]);
   assert.equal(w.posted.length, 1);
-  assert.deepEqual(w.posted[0].items.map((i) => i.stream_id), ["btc-usd-calls", "btc-usd-calls", "bsv-usd-calls", "bsv-usd-calls"]);
+  assert.deepEqual(w.posted[0].items.map((i) => i.stream_id), ["btc-usd-calls", "btc-usd-calls", "eth-usd-calls", "eth-usd-calls"]);
   const decision = readFileSync(join(w.dir, "btc", "2026-12-08T0600Z.decision.json"), "utf8");
   assert.equal(w.posted[0].items[1].file_hash, sha256(decision));
   assert.equal(JSON.parse(decision).data_sha256, w.posted[0].items[0].file_hash);
@@ -86,7 +86,7 @@ test("a model call that fails is written down as the slot's result", async () =>
   const w = world();
   w.deps.decide = async () => { throw new Error("overloaded"); };
   await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
-  const d = JSON.parse(readFileSync(join(w.dir, "bsv", "2026-12-08T0600Z.decision.json"), "utf8"));
+  const d = JSON.parse(readFileSync(join(w.dir, "eth", "2026-12-08T0600Z.decision.json"), "utf8"));
   assert.equal(d.call, null);
   assert.equal(d.error, "overloaded");
   assert.equal(w.posted[0].items.length, 4);
@@ -138,7 +138,7 @@ test("check matches by record number when the pack no longer holds the oldest re
   await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
   await run({ ...w.deps, now: at("2026-12-08T12:20:00Z") });
   const full = w.deps.pack;
-  for (const asset of ["btc", "bsv"]) {
+  for (const asset of ["btc", "eth"]) {
     const p = JSON.parse(await full(`${asset}-usd-calls`));
     writeFileSync(join(w.dir, `${asset}.pack.json`), JSON.stringify({ receipts: p.receipts.slice(2) }));
   }
@@ -155,3 +155,50 @@ test("the summary lists each call with its record number, and marks a slot that 
   assert.deepEqual(s.assets.btc.calls.map((c) => [c.slot, c.call, c.price_usd, c.sequence]), [["2026-12-08T0600Z", "hold", 47000, 2], ["2026-12-08T1200Z", "hold", 47000, null]]);
   assert.equal(s.updated, "2026-12-08T12:20:00.000Z");
 });
+
+test("a stopped log gets no new calls, and its files are still recorded, checked and listed", async () => {
+  const w = world();
+  // Two calls of the stopped log from before: one recorded, one whose run could not record it.
+  mkdirSync(join(w.dir, "bsv"));
+  const old = (slot) => {
+    writeFileSync(join(w.dir, "bsv", `${slot}.data.json`), JSON.stringify({ asset: "bsv", slot, fetched_at: `2026-12-08T${slot.slice(11, 13)}:${slot.slice(13, 15)}:10.000Z`, price_usd: 14 }));
+    writeFileSync(join(w.dir, "bsv", `${slot}.decision.json`), JSON.stringify({ asset: "bsv", slot, call: "hold", reason: "because", model: "fake" }));
+  };
+  old("2026-12-08T1500Z"); old("2026-12-08T1530Z");
+  const item = (slot, kind) => ({ file_hash: sha256(readFileSync(join(w.dir, "bsv", `${slot}.${kind}.json`), "utf8")), stream_id: "bsv-usd-calls" });
+  w.posted.push({ slot: "2026-12-08T1500Z", items: [item("2026-12-08T1500Z", "data"), item("2026-12-08T1500Z", "decision")] });
+  writeFileSync(join(w.dir, "2026-12-08T1500Z.batch.json"), JSON.stringify({ batch_id: "b-old", size: 2 }));
+
+  await run({ ...w.deps, now: at("2026-12-08T16:20:00Z") });
+  assert.deepEqual(w.asked.map((a) => a.asset), ["btc", "eth"]); // nothing is asked for the stopped log
+  assert.deepEqual(readdirSync(join(w.dir, "bsv")).filter((f) => f.includes("T16")), []);
+  const late = w.posted.find((p) => p.slot === "2026-12-08T1530Z"); // its unrecorded call is recorded now, in its own stream
+  assert.deepEqual(late.items.map((i) => i.stream_id), ["bsv-usd-calls", "bsv-usd-calls"]);
+  assert.deepEqual(w.posted.at(-1).items.map((i) => i.stream_id), ["btc-usd-calls", "btc-usd-calls", "eth-usd-calls", "eth-usd-calls"]);
+
+  await refresh(w, "2026-12-08T16:25:00Z"); // the packs are saved again, the stopped log's too
+  assert.deepEqual(check(w.dir), []);
+  const s = summary(w.dir);
+  assert.deepEqual(Object.keys(s.assets), ["btc", "eth", "bsv"]);
+  assert.equal(s.assets.bsv.ended, "2026-12-08");
+  assert.equal(s.assets.bsv.calls.length, 2);
+  assert.equal(s.assets.eth.ended, undefined);
+  writeFileSync(join(w.dir, "bsv", "2026-12-08T1500Z.decision.json"), "changed");
+  assert.equal(check(w.dir).length, 1); // a stopped log is still checked
+});
+
+test("a coin added to the agent gets no call in a half hour that is already recorded", async () => {
+  const w = world();
+  mkdirSync(join(w.dir, "btc"));
+  writeFileSync(join(w.dir, "btc", "2026-12-08T1530Z.data.json"), JSON.stringify({ asset: "btc", slot: "2026-12-08T1530Z", fetched_at: "2026-12-08T15:50:10.000Z", price_usd: 47000 }));
+  writeFileSync(join(w.dir, "btc", "2026-12-08T1530Z.decision.json"), JSON.stringify({ asset: "btc", slot: "2026-12-08T1530Z", call: "hold", reason: "because", model: "fake" }));
+  writeFileSync(join(w.dir, "2026-12-08T1530Z.batch.json"), JSON.stringify({ batch_id: "b-old", size: 4 }));
+  await run({ ...w.deps, now: at("2026-12-08T15:55:00Z") }); // the new agent, started by hand in the same half hour
+  assert.deepEqual(w.asked, []);
+  assert.deepEqual(w.posted, []);
+  assert.deepEqual(readdirSync(w.dir).filter((f) => f === "eth"), []);
+  await run({ ...w.deps, now: at("2026-12-08T16:20:00Z") }); // the next half hour is its first
+  assert.deepEqual(w.asked.map((a) => a.asset), ["btc", "eth"]);
+  assert.deepEqual(readdirSync(join(w.dir, "eth")).sort(), ["2026-12-08T1600Z.data.json", "2026-12-08T1600Z.decision.json"]);
+});
+
