@@ -4,11 +4,12 @@ The 48 newest calls per asset (one day), newest first; every call is in `log/`. 
 
 ## Bitcoin (BTC)
 
-Stream `btc-usd-calls`, 20 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
+Stream `btc-usd-calls`, 21 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-08T1700Z | $46,429 | hold | BTC at $46,429 is down about 2% over 24 hours and has drifted lower from roughly $47,600 earlier today, but it has held near $46,400–46,500 for the last three slots without a decisive break. With no clear reversal or breakdown signal, I keep the hypothetical position on hold, consistent with my earlier calls. |  | 40 |
+| 2026-12-08T1730Z | $46,838 | hold | BTC at $46,838 has bounced modestly from the $46,393 low earlier this afternoon, though it remains down about 1.4% over 24 hours and below the $47,649 level of this morning. With no clear trend reversal or breakdown, holding the hypothetical position stays consistent with the earlier calls. |  | 42 |
+| 2026-12-08T1700Z | $46,429 | hold | BTC at $46,429 is down about 2% over 24 hours and has drifted lower from roughly $47,600 earlier today, but it has held near $46,400–46,500 for the last three slots without a decisive break. With no clear reversal or breakdown signal, I keep the hypothetical position on hold, consistent with my earlier calls. | 0.9% | 40 |
 | 2026-12-08T1630Z | $46,468 | hold | BTC at $46,468 is down about 2% over 24 hours and has drifted lower from roughly $47,700 across today's slots, but the latest reading is a slight uptick from $46,393 and the decline is gradual rather than a breakdown. Holding stays consistent with the earlier calls until a clearer trend reversal or acceleration appears. | -0.1% | 38 |
 | 2026-12-08T1600Z | $46,393 | hold | BTC has slid steadily from about $48,082 to $46,393 over the last four hours and is down roughly 3% in 24 hours, but that is a moderate intraday decline rather than a decisive break. Keeping the hypothetical position on hold stays consistent with the earlier calls while the trend is watched for either stabilization or further weakness. | 0.2% | 36 |
 | 2026-12-08T1530Z | $46,687 | hold | BTC at $46,687 is down about 2.1% over 24 hours and has drifted lower from roughly $48,082 earlier today, but the decline is gradual rather than a sharp breakdown. With no clear reversal or capitulation signal, I'm keeping the hypothetical position on hold, consistent with my earlier calls. | -0.6% | 34 |
@@ -31,11 +32,12 @@ Stream `btc-usd-calls`, 20 calls so far. Evidence pack: https://timestamped.io/s
 
 ## Ethereum (ETH)
 
-Stream `eth-usd-calls`, 2 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/eth.pack.json
+Stream `eth-usd-calls`, 3 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/eth.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-08T1700Z | $1,410.98 | hold | ETH is at $1,410.98, essentially flat against my last hold call at $1,412.76, though it is down about 3% over 24 hours. With no clear reversal or breakdown since the previous slot, I am keeping the hypothetical position on hold for consistency. |  | 4 |
+| 2026-12-08T1730Z | $1,422.13 | hold | ETH at $1,422.13 has bounced slightly from the $1,411 area of the last two slots, though it is still down about 2.4% over 24 hours. With no clear reversal or breakdown, I am keeping the hypothetical position on hold, consistent with my earlier calls. |  | 6 |
+| 2026-12-08T1700Z | $1,410.98 | hold | ETH is at $1,410.98, essentially flat against my last hold call at $1,412.76, though it is down about 3% over 24 hours. With no clear reversal or breakdown since the previous slot, I am keeping the hypothetical position on hold for consistency. | 0.8% | 4 |
 | 2026-12-08T1630Z | $1,412.76 | hold | ETH at $1,412.76 is down about 2.6% over 24 hours, a moderate move that on its own does not signal a clear trend reversal or breakdown. With no earlier calls in this log to build on, a neutral hold is the most defensible opening entry for this hypothetical position. | -0.1% | 2 |
 
 ## Bitcoin SV (BSV)
