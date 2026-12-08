@@ -61,7 +61,7 @@ async function fetchPrices() {
 /** One model call. Whatever comes back is the slot's result, a refusal or an unreadable answer included. */
 async function askModel(asset, data, history) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
-  // Short limits: the whole run must end well inside the job's five minutes, or a kill leaves a slot half made.
+  // Short limits: the whole run must end well inside the job's seven minutes, or a kill leaves a slot half made.
   const client = new Anthropic({ apiKey: secret("ANTHROPIC_API_KEY", "model"), timeout: 60_000, maxRetries: 1 });
   const question = JSON.stringify({ asset: ASSETS[asset].name, latest: data, your_earlier_calls: history });
   const res = await client.beta.messages.create({
@@ -94,7 +94,7 @@ async function postBatch(slot, items) {
 }
 
 async function fetchPack(stream) {
-  const res = await fetch(`${API}/streams/${stream}/evidence`, { headers: { Authorization: `Bearer ${secret("TIMESTAMPED_API_KEY", "timestamped")}`, "User-Agent": "decision-log-demo" }, signal: AbortSignal.timeout(30_000) });
+  const res = await fetch(`${API}/streams/${stream}/evidence`, { headers: { Authorization: `Bearer ${secret("TIMESTAMPED_API_KEY", "timestamped")}`, "User-Agent": "decision-log-demo" }, signal: AbortSignal.timeout(10_000) }); // short: the call that follows must not run out of time
   return res.ok ? res.text() : null;
 }
 
@@ -166,8 +166,9 @@ export function check(dir) {
     const files = slotsOf(dir, asset, "decision").filter(recordedSlot).flatMap((s) => ["data", "decision"].map((kind) => file(dir, asset, s, kind)));
     // File n of the log is record n of the stream. A pack holds the last 1,000 records, so match by number, not by position.
     const last = receipts.length ? receipts[receipts.length - 1].record.sequence : 0;
-    // The newest files may not be in the pack yet (it is saved before a run records). Fewer files than records is a problem.
+    // The newest run's two files are not in the pack yet (it is saved before a run records). More than two runs is a problem.
     if (files.length < last) problems.push(`${asset}: ${files.length} files here, but the pack ends at record ${last}`);
+    if (files.length > last + 4) problems.push(`${asset}: the pack ends at record ${last}, but ${files.length} files are recorded here. Fetch the pack again`);
     for (const { record } of receipts) {
       const path = files[record.sequence - 1];
       if (path && sha256(readFileSync(path, "utf8")) !== record.file_hash) problems.push(`${path} does not match record ${record.sequence} of the stream`);

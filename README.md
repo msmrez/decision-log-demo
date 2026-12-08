@@ -45,13 +45,17 @@ this demo runs on, and `publish.mjs` is the step that copies the log into this r
 
 ## Check it
 
-Each run first saves an evidence pack per asset in `log/`, then records its own call. So a pack ends with
+Each run first saves an evidence pack per asset, then records its own call. The packs of this demo are on
+its website and not in this repository, because they are rewritten every half hour. So a pack ends with
 the call before the newest one, which has had half an hour to reach a block. If it has not yet, the check
 reads `UNCONFIRMED`: try again after the next run. A pack holds the stream's newest 1,000 records. Take the key id from https://timestamped.io/api/v1/receipt-key.
 
-The log's first calls, on 8 December 2026, were six hours apart. Since then the agent runs every half hour.
+The log's first call was made at 06:40 UTC on 8 December 2026, when the agent ran every six hours. Since
+then it runs every half hour.
 
 ```
+curl -o log/btc.pack.json https://timestamped.io/samples/decision-log/btc.pack.json
+curl -o log/bsv.pack.json https://timestamped.io/samples/decision-log/bsv.pack.json
 curl -O https://timestamped.io/verifier/timestamped_verify.py
 python3 timestamped_verify.py pack --pack log/btc.pack.json --key-id <key id> --offline
 node agent.mjs check

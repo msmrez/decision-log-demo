@@ -38,17 +38,16 @@ for (const name of readdirSync(state, { recursive: true })) {
 }
 
 const data = summary(log);
-writeFileSync(join(log, "summary.json"), JSON.stringify(data, null, 2));
 const rows = Object.entries(data.assets).map(([asset, a]) => {
-  const lines = a.calls.slice(-200).reverse().map((c, i, all) => {
+  const lines = a.calls.slice(-48).reverse().map((c, i, all) => {
     const next = all[i - 1]; // the call after this one, since the list is newest first
     const later = next ? `${(((next.price_usd - c.price_usd) / c.price_usd) * 100).toFixed(1)}%` : "";
     return `| ${c.slot} | $${c.price_usd.toLocaleString("en-US")} | ${c.call ?? "no call"} | ${cell(c.reason)} | ${later} | ${c.sequence ?? "not recorded"} |`;
   });
-  return `## ${a.name}\n\nStream \`${a.stream}\`, pack [log/${asset}.pack.json](log/${asset}.pack.json).\n\n` +
+  return `## ${a.name}\n\nStream \`${a.stream}\`, ${a.calls.length} calls so far. Evidence pack: https://timestamped.io/samples/decision-log/${asset}.pack.json\n\n` +
     `| Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |\n|---|---|---|---|---|---|\n${lines.join("\n")}\n`;
 });
-writeFileSync(join(repo, "LOG.md"), `# The log so far\n\nThe 200 newest calls per asset, newest first; every call is in \`log/\`. Nothing is traded and none of this is advice. ` +
+writeFileSync(join(repo, "LOG.md"), `# The log so far\n\nThe 48 newest calls per asset (one day), newest first; every call is in \`log/\`. Nothing is traded and none of this is advice. ` +
   `Price data: [CoinGecko](https://www.coingecko.com). How to check it: [README](README.md#check-it).\n\n${rows.join("\n")}`);
 
 if (existsSync(web)) {

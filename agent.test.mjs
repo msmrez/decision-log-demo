@@ -41,6 +41,8 @@ test("the first slots, named by the hour alone, keep their place in time", async
   await run({ ...w.deps, now: at("2026-12-08T12:50:00Z") }); // 12:30 slot: its name sorts before "T12Z" as plain text
   assert.deepEqual(w.posted.map((p) => p.slot), ["2026-12-08T06Z", "2026-12-08T12Z", "2026-12-08T1230Z"]);
   assert.deepEqual(w.asked[0].history.map((h) => h.price_usd), [1, 2]);
+  assert.match(check(w.dir)[0], /Fetch the pack again/); // three slots recorded since the pack was saved
+  await refresh(w, "2026-12-08T12:55:00Z");
   assert.deepEqual(check(w.dir), []);
 });
 
