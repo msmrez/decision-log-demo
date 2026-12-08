@@ -4,20 +4,22 @@ The 48 newest calls per asset (one day), newest first; every call is in `log/`. 
 
 ## Bitcoin (BTC)
 
-Stream `btc-usd-calls`, 3 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
+Stream `btc-usd-calls`, 4 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-08T0830Z | $47,663 | hold | BTC at $47,663 is roughly flat against my earlier hold calls ($47,572 and $47,559), and the -1.4% 24h move is too small to signal a clear trend either way. Keeping the hypothetical position unchanged is consistent with the log until a more decisive move appears. |  | 6 |
+| 2026-12-08T0900Z | $47,907 | hold | BTC at $47,907 is slightly above the recent hold-call prices of about $47,560 to $47,660, but it is still down about 1.25% over 24 hours, so there is no clear signal to change position. Keeping the hypothetical position on hold stays consistent with the earlier calls until a decisive move appears. |  | 8 |
+| 2026-12-08T0830Z | $47,663 | hold | BTC at $47,663 is roughly flat against my earlier hold calls ($47,572 and $47,559), and the -1.4% 24h move is too small to signal a clear trend either way. Keeping the hypothetical position unchanged is consistent with the log until a more decisive move appears. | 0.5% | 6 |
 | 2026-12-08T0800Z | $47,559 | hold | BTC is at $47,559, essentially flat against the $47,572 of the previous hold call, and the 24h dip of about 1% is too small to signal a clear trend. Keeping the hypothetical position unchanged stays consistent with the log until a more decisive move appears. | 0.2% | 4 |
 | 2026-12-08T06Z | $47,572 | hold | BTC at $47,572 is down about 1.4% over 24 hours, which is ordinary volatility rather than a clear directional signal. With no earlier calls in the log to build on, holding the hypothetical position is the neutral starting entry. | -0.0% | 2 |
 
 ## Bitcoin SV (BSV)
 
-Stream `bsv-usd-calls`, 3 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/bsv.pack.json
+Stream `bsv-usd-calls`, 4 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/bsv.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-08T0830Z | $14.37 | hold | BSV is up about 5% over 24 hours and has edged up from 14.18 to 14.37 across my recent calls, but this modest drift doesn't justify changing the hypothetical position. I keep the hold call, consistent with my earlier entries, until a clearer trend or reversal shows up. |  | 6 |
+| 2026-12-08T0900Z | $14.27 | hold | BSV is at $14.27, up about 4% over 24 hours but slightly below the $14.37 of the previous call, so the short-term move is flat to mildly choppy with no clear breakout. Keeping the hypothetical position on hold stays consistent with the earlier calls until a stronger trend appears. |  | 8 |
+| 2026-12-08T0830Z | $14.37 | hold | BSV is up about 5% over 24 hours and has edged up from 14.18 to 14.37 across my recent calls, but this modest drift doesn't justify changing the hypothetical position. I keep the hold call, consistent with my earlier entries, until a clearer trend or reversal shows up. | -0.7% | 6 |
 | 2026-12-08T0800Z | $14.22 | hold | BSV is at $14.22, barely changed from $14.18 at the last call despite a 4.4% gain over 24 hours, so there is no clear new signal. Keeping the hypothetical position at hold avoids chasing a short-term move in a volatile, low-liquidity asset. | 1.1% | 4 |
 | 2026-12-08T06Z | $14.18 | hold | BSV is at $14.18, up about 4.4% in 24 hours, but a single day's move with no earlier calls or trend history isn't enough to justify a directional change. Holding the hypothetical position until more data points build a clearer picture. | 0.3% | 2 |
