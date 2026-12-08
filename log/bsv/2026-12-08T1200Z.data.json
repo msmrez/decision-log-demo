@@ -1,0 +1,9 @@
+{
+  "asset": "bsv",
+  "slot": "2026-12-08T1200Z",
+  "fetched_at": "2026-12-08T12:20:33.873Z",
+  "source": "CoinGecko public API",
+  "price_usd": 14.13,
+  "change_24h_percent": 4.604206311474863,
+  "source_updated_at": "2026-12-08T12:20:31.000Z"
+}
