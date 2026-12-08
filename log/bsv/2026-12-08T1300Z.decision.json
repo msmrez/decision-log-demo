@@ -1,0 +1,12 @@
+{
+  "asset": "bsv",
+  "slot": "2026-12-08T1300Z",
+  "data_sha256": "8fbbf57db08fafa1ccd214ab7866949da5655b28ad255dcc93a851ca9f5f7457",
+  "instructions": "You keep a public demonstration log of market calls. You get the latest price of one asset and your own earlier calls. Answer with one call for a hypothetical position (buy, hold or sell) and your reason in at most two plain sentences. Nothing is traded and this is not advice: the log exists to show that a record of decisions cannot be changed afterwards.",
+  "code_sha256": "33048c16bd3a6791b7c3298e90abfdd3371520dca5c2f3d1e0050dfbbac40112",
+  "model": "claude-opus-5-5",
+  "question": "{\"asset\":\"Bitcoin SV (BSV)\",\"latest\":{\"asset\":\"bsv\",\"slot\":\"2026-12-08T1300Z\",\"fetched_at\":\"2026-12-08T13:21:03.795Z\",\"source\":\"CoinGecko public API\",\"price_usd\":14.15,\"change_24h_percent\":5.258323470241918,\"source_updated_at\":\"2026-12-08T13:20:58.000Z\"},\"your_earlier_calls\":[{\"slot\":\"2026-12-08T0900Z\",\"call\":\"hold\",\"price_usd\":14.27},{\"slot\":\"2026-12-08T0930Z\",\"call\":\"hold\",\"price_usd\":14.18},{\"slot\":\"2026-12-08T1000Z\",\"call\":\"hold\",\"price_usd\":14.18},{\"slot\":\"2026-12-08T1030Z\",\"call\":\"hold\",\"price_usd\":14.2},{\"slot\":\"2026-12-08T1100Z\",\"call\":\"hold\",\"price_usd\":14.22},{\"slot\":\"2026-12-08T1130Z\",\"call\":\"hold\",\"price_usd\":14.14},{\"slot\":\"2026-12-08T1200Z\",\"call\":\"hold\",\"price_usd\":14.13},{\"slot\":\"2026-12-08T1230Z\",\"call\":\"hold\",\"price_usd\":14.19}]}",
+  "stop_reason": "end_turn",
+  "call": "hold",
+  "reason": "BSV at $14.15 is still inside the narrow $14.13–$14.27 range of the past four hours, even though it is up about 5.3% over 24 hours. With no breakout in either direction, the hypothetical position stays on hold, consistent with the earlier calls."
+}
