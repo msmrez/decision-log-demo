@@ -1,14 +1,14 @@
-# A decision log where any later edit shows
+# A decision log you can check
 
 An AI agent makes a market call every half hour: buy, hold or sell, for Bitcoin and for Bitcoin SV, with its
 reason. Every call is recorded at [timestamped.io](https://timestamped.io) right after it is made. Afterwards
 anyone can check, without asking the agent or its owner:
 
 - that no call was changed after it was recorded,
-- that no call was removed from the log or slipped into it later,
+- that no call was removed from the middle of the log or slipped into it, up to the end of the published pack,
 - that each call existed by the time of a block on the BSV blockchain.
 
-A track record that can be quietly edited afterwards is worth little. In this one an edit shows.
+A track record that can be quietly edited afterwards is worth little. In this one such an edit shows.
 
 **The calls so far: [LOG.md](LOG.md).** It is updated after every run, with the files in `log/`.
 
