@@ -4,11 +4,12 @@ The 48 newest calls per asset (one day), newest first; every call is in `log/`. 
 
 ## Bitcoin (BTC)
 
-Stream `btc-usd-calls`, 56 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
+Stream `btc-usd-calls`, 57 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-09T1100Z | $48,564 | hold | BTC at $48,564 is up about 1.5% over 24 hours but has stayed in a narrow $48,000–$48,600 range across the recent slots, with no clear breakout. Keeping the hypothetical position on hold is consistent with the earlier calls until the price makes a decisive move. |  | 112 |
+| 2026-12-09T1130Z | $48,528 | hold | BTC at $48,528 is up about 1.4% over 24 hours but has stayed in a narrow $48,100–$48,600 range across recent slots, with no clear breakout either way. Keeping the hypothetical position unchanged is consistent with the earlier hold calls until the price moves decisively out of that range. |  | 114 |
+| 2026-12-09T1100Z | $48,564 | hold | BTC at $48,564 is up about 1.5% over 24 hours but has stayed in a narrow $48,000–$48,600 range across the recent slots, with no clear breakout. Keeping the hypothetical position on hold is consistent with the earlier calls until the price makes a decisive move. | -0.1% | 112 |
 | 2026-12-09T1030Z | $48,617 | hold | BTC at $48,617 is up about 2.6% over 24 hours and has climbed gradually from $47,501 since 06:30Z, which supports keeping the hypothetical position. The move is steady rather than a breakout, so this log stays consistent with its earlier holds instead of adding or exiting. | -0.1% | 110 |
 | 2026-12-09T1000Z | $48,503 | hold | BTC at $48,503 is up about 2% over 24 hours and near the top of this morning's $47,500–$48,500 range, a modest gain that doesn't clearly signal a breakout or a reversal. Holding stays consistent with the earlier calls until a clearer move appears. | 0.2% | 108 |
 | 2026-12-09T0930Z | $48,155 | hold | BTC at $48,155 is up about 1% over 24 hours but has slipped slightly from the 09:00 reading of $48,458, so the move stays inside the recent $47,500–$48,500 range. Without a clear breakout or breakdown, holding stays consistent with the earlier calls in this log. | 0.7% | 106 |
@@ -55,15 +56,15 @@ Stream `btc-usd-calls`, 56 calls so far. Evidence pack: https://timestamped.io/s
 | 2026-12-08T1300Z | $47,436 | hold | BTC at $47,436 is up about 1.7% over 24 hours but has drifted within a narrow $47,362–$48,082 range across today's earlier slots, showing no clear breakout or breakdown. With no decisive directional signal, holding the hypothetical position stays consistent with the prior calls. | 0.4% | 24 |
 | 2026-12-08T1230Z | $47,704 | hold | BTC at $47,704 is up about 1.7% over 24 hours but has moved sideways in a narrow $47,362–$48,082 range across recent slots, with no clear breakout. Keeping the hypothetical position on hold stays consistent with the earlier calls until a decisive move appears. | -0.6% | 22 |
 | 2026-12-08T1200Z | $48,082 | hold | BTC at $48,082 is up about 1.5% over 24 hours and sits slightly above the $47,362–$47,907 range of the morning's calls, a modest move rather than a clear breakout. Consistent with the earlier hold calls, the hypothetical position stays unchanged until a stronger trend signal appears. | -0.8% | 20 |
-| 2026-12-08T1130Z | $47,843 | hold | BTC at $47,843 is up about 0.7% over 24 hours and has stayed in a narrow range of roughly $47,360 to $47,910 across today's earlier calls, so there is no clear breakout or breakdown. Keeping the hypothetical position on hold stays consistent with the log until price moves decisively out of that range. | 0.5% | 18 |
 
 ## Ethereum (ETH)
 
-Stream `eth-usd-calls`, 38 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/eth.pack.json
+Stream `eth-usd-calls`, 39 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/eth.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-09T1100Z | $1,445.06 | hold | ETH at $1,445.06 is essentially flat against the last call ($1,445.52) and has traded in a narrow $1,430–$1,446 band all morning, while the 24h change of about -1% shows no decisive trend. With no breakout either way, keeping the hypothetical position unchanged stays consistent with the earlier hold calls. |  | 76 |
+| 2026-12-09T1130Z | $1,442.91 | hold | ETH at $1,442.91 is still inside the narrow $1,433–$1,446 range it has held all morning, and the 24h move is only about -1%, so there is no clear trend. I'm keeping the call at hold, consistent with my earlier entries, until price breaks out of that range. |  | 78 |
+| 2026-12-09T1100Z | $1,445.06 | hold | ETH at $1,445.06 is essentially flat against the last call ($1,445.52) and has traded in a narrow $1,430–$1,446 band all morning, while the 24h change of about -1% shows no decisive trend. With no breakout either way, keeping the hypothetical position unchanged stays consistent with the earlier hold calls. | -0.1% | 76 |
 | 2026-12-09T1030Z | $1,445.52 | hold | ETH is at $1,445.52, up only 0.18% over 24 hours and still inside the roughly $1,414–$1,445 range of this morning's slots. It is edging up but has not clearly broken out, so I stay consistent with my earlier holds. | -0.0% | 74 |
 | 2026-12-09T1000Z | $1,440.89 | hold | ETH at $1,440.89 is essentially flat over 24 hours (-0.28%) and has stayed in a narrow $1,414–$1,443 range across recent slots, so there is no clear breakout or breakdown signal. Keeping the hypothetical position at hold stays consistent with earlier calls until the price clearly leaves that range. | 0.3% | 72 |
 | 2026-12-09T0930Z | $1,435.7 | hold | ETH at $1,435.70 is down only about 0.9% over 24 hours and has stayed in a narrow $1,414–$1,443 range across recent slots, so there is no clear breakout or breakdown signal. Keeping the hypothetical position on hold is consistent with the earlier calls until a decisive move appears. | 0.4% | 70 |
