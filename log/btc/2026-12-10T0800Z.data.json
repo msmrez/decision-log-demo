@@ -1,0 +1,9 @@
+{
+  "asset": "btc",
+  "slot": "2026-12-10T0800Z",
+  "fetched_at": "2026-12-10T08:21:22.144Z",
+  "source": "CoinGecko public API",
+  "price_usd": 48271,
+  "change_24h_percent": 0.3079593673467098,
+  "source_updated_at": "2026-12-10T08:20:26.000Z"
+}
