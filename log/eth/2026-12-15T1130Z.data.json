@@ -1,0 +1,9 @@
+{
+  "asset": "eth",
+  "slot": "2026-12-15T1130Z",
+  "fetched_at": "2026-12-15T11:50:53.797Z",
+  "source": "CoinGecko public API",
+  "price_usd": 1385.98,
+  "change_24h_percent": -4.588805635438507,
+  "source_updated_at": "2026-12-15T11:50:36.000Z"
+}
