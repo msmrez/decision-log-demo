@@ -10,10 +10,10 @@ period named in the note below. Afterwards anyone can check, without asking the 
 
 A track record that can be quietly edited afterwards is worth little. In this one such an edit shows.
 
-**Note, 14 December 2026.** The demo's key to the service stopped working. The call made at 15:21 UTC was recorded
-on time; the calls made from 15:50 UTC until recording works again were not. The agent kept making them, and they
-are published here only once recorded. A call recorded late shows only that it existed when it was recorded, not
-that it was made at the time it shows. The block time in the pack shows when each call was recorded.
+**Note, 14 to 17 December 2026.** From 14 December, 15:50 UTC, to 17 December, 14:50 UTC, the demo's calls to the
+service were refused: its key had stopped working. The agent kept making calls, and all 286 of them (143 in each
+log) were recorded late, on 17 December at 15:21 UTC. A call recorded late shows only that it existed when it was
+recorded, not that it was made at the time it shows. The block time in the pack shows when each call was recorded.
 
 **The calls so far: [LOG.md](LOG.md).** It is updated after every run, with the files in `log/`.
 
