@@ -1,14 +1,19 @@
 # A decision log you can check
 
 An AI agent makes a market call every half hour: buy, hold or sell, for Bitcoin and for Ethereum, with its
-reason. Every call is recorded at [timestamped.io](https://timestamped.io) right after it is made. Afterwards
-anyone can check, without asking the agent or its owner:
+reason. Every call is recorded at [timestamped.io](https://timestamped.io) right after it is made, except in the
+period named in the note below. Afterwards anyone can check, without asking the agent or its owner:
 
 - that no call was changed after it was recorded,
 - that no call was removed from the middle of the log or slipped into it, up to the end of the published pack,
 - that each call existed by the time of a block on the BSV blockchain.
 
 A track record that can be quietly edited afterwards is worth little. In this one such an edit shows.
+
+**Note, 14 December 2026.** The demo's key to the service stopped working. The call made at 15:21 UTC was recorded
+on time; the calls made from 15:50 UTC until recording works again were not. The agent kept making them, and they
+are published here only once recorded. A call recorded late shows only that it existed when it was recorded, not
+that it was made at the time it shows. The block time in the pack shows when each call was recorded.
 
 **The calls so far: [LOG.md](LOG.md).** It is updated after every run, with the files in `log/`.
 
