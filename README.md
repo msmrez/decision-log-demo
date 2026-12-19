@@ -28,11 +28,27 @@ keeping. Nobody should act on them.
    instructions the agent ran under and the fingerprint of its code, so a change to either shows in the log.
    (The first two calls, of 8 December 2026 06:00 UTC, were made before this was added.)
 3. It records the SHA-256 fingerprint of both files at timestamped.io, in one ordered stream per asset
-   (`btc-usd-calls`, `eth-usd-calls`). The files themselves are not sent.
+   (`btc-usd-calls`, `eth-usd-calls`). The files themselves are not sent. From the half hour named in
+   `LABELLED_FROM` in `agent.mjs`, each record also says what its content is: `received` for the price data as
+   the agent got it, `generated` for what the model wrote.
 
 The files are written before anything is recorded, and a file is never written twice. So a second run in the
 same half hour does not ask again, and an answer recorded once cannot be replaced by another. If the model fails or declines, that is
 written down as the result of that run.
+
+## What the log says about itself
+
+A log that was not changed can still lack the record someone later asks about, and a missing record looks the
+same whether nothing happened, the log never records that kind of event, or the recorder was off. So each log
+holds two records that are not calls, in `log/<asset>/documents/`, each named by its record number:
+
+- a **scope document**: what the log records, whether every such event gets a record, and what it does not record;
+- a **gap document** for the stop of 14 to 17 December 2026 described above.
+
+They are our own statements, in the form of section 10.20 of the
+[format](https://timestamped.io/verifier/proof-format.md). They were written and signed outside the agent, with a
+key the agent does not hold; the receipt beside each document shows that key. They fix what we said and by
+when. Nothing shows that they are true or complete, and a log with no gap document is not shown to have no gap.
 
 ## Run it
 
@@ -92,7 +108,8 @@ file and it names the file.
   announced before it started.
 - It does not check by itself that a call was recorded on time. The block time in the pack shows when each
   call was recorded; compare it with the time in the file.
-- A run that did not happen leaves no record. It shows as a gap in time, not in the numbering.
+- A run that did not happen leaves no record. It shows as a gap in time, not in the numbering. A gap document
+  says so for a stop we know of; it does not show that there was no other.
 
 Price data: [CoinGecko](https://www.coingecko.com).
 

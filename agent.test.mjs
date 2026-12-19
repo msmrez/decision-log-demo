@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { check, run, sha256, slotOf, summary } from "./agent.mjs";
+import { check, documentsOf, LABELLED_FROM, recordDocument, run, sha256, slotOf, summary } from "./agent.mjs";
 
 const at = (iso) => new Date(iso);
 function world() {
@@ -202,3 +202,91 @@ test("a coin added to the agent gets no call in a half hour that is already reco
   assert.deepEqual(readdirSync(join(w.dir, "eth")).sort(), ["2026-12-08T1600Z.data.json", "2026-12-08T1600Z.decision.json"]);
 });
 
+
+
+/** Records a scope or gap document the way the service would: the next record number of that log. */
+function documentPost(w) {
+  return async (hash, item) => {
+    w.posted.push({ slot: "document", items: [item] });
+    const sequence = w.posted.flatMap((p) => p.items).filter((i) => i.stream_id === item.stream_id).length;
+    return { batch_id: `d-${hash.slice(0, 8)}`, records: [{ receipt: { record: { file_hash: hash, stream_id: item.stream_id, sequence } } }] };
+  };
+}
+const scopeText = (stream) => JSON.stringify({ format: "timestamped.io/log-scope", version: "1.0", stream_id: stream, record_kinds: [], not_recorded: [] });
+const gapText = (stream) => JSON.stringify({ format: "timestamped.io/log-gap", version: "1.0", stream_id: stream, start: "a", end: "b", events: "some" });
+
+test("a record says what its content is from the set half hour on, and not before", async () => {
+  const w = world();
+  await run({ ...w.deps, now: at("2026-12-19T23:50:00Z") }); // the half hour before the set one
+  await run({ ...w.deps, now: at(`${LABELLED_FROM.slice(0, 13)}:20:00Z`) });
+  const [before, after] = w.posted.map((p) => p.items.filter((i) => i.stream_id === "btc-usd-calls").map((i) => i.metadata));
+  assert.deepEqual(before, [{ agent_id: "decision-log-demo", action_type: "observe" }, { agent_id: "decision-log-demo", action_type: "decide" }]);
+  assert.deepEqual(after, [{ agent_id: "decision-log-demo", action_type: "observe", content_kind: "received" },
+    { agent_id: "decision-log-demo", action_type: "decide", content_kind: "generated" }]);
+});
+
+test("a scope or gap document keeps its record number, and the calls around it keep theirs", async () => {
+  const w = world();
+  await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });                      // btc records 1, 2
+  const post = documentPost(w);
+  assert.equal(await recordDocument({ dir: w.dir, asset: "btc", kind: "scope", text: scopeText("btc-usd-calls"), post, log: () => {} }), 3);
+  await run({ ...w.deps, now: at("2026-12-08T06:50:00Z") });                      // btc records 4, 5
+  assert.equal(await recordDocument({ dir: w.dir, asset: "btc", kind: "gap", text: gapText("btc-usd-calls"), signer: { scheme: "direct" }, post, log: () => {} }), 6);
+  await run({ ...w.deps, now: at("2026-12-08T07:20:00Z") });                      // btc records 7, 8
+  await refresh(w, "2026-12-08T07:21:00Z");
+  assert.deepEqual(check(w.dir), []);
+  const s = summary(w.dir);
+  assert.deepEqual(s.assets.btc.calls.map((c) => c.sequence), [2, 5, 8]);        // the call is the second record of its half hour
+  assert.deepEqual(s.assets.eth.calls.map((c) => c.sequence), [2, 4, 6]);        // the other log has no document and counts as before
+  assert.deepEqual(s.assets.btc.documents, [{ sequence: 3, kind: "scope", file: "btc/documents/3.scope.json" }, { sequence: 6, kind: "gap", file: "btc/documents/6.gap.json" }]);
+  assert.equal(s.assets.eth.documents, undefined);
+  const sent = w.posted.filter((p) => p.slot === "document").map((p) => p.items[0]);
+  assert.deepEqual(sent.map((i) => [i.stream_id, i.metadata, i.signer ?? null]), [
+    ["btc-usd-calls", { agent_id: "decision-log-demo", action_type: "log_scope" }, null],
+    ["btc-usd-calls", { agent_id: "decision-log-demo", action_type: "log_gap" }, { scheme: "direct" }]]);
+  assert.equal(sent[0].file_hash, sha256(scopeText("btc-usd-calls")));
+  assert.ok(JSON.parse(readFileSync(join(w.dir, "btc", "documents", "3.scope.receipt.json"), "utf8")).record.sequence === 3);
+});
+
+test("check catches a document changed after it was recorded, and a call counted at a wrong number", async () => {
+  const w = world();
+  await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
+  await recordDocument({ dir: w.dir, asset: "btc", kind: "scope", text: scopeText("btc-usd-calls"), post: documentPost(w), log: () => {} });
+  await run({ ...w.deps, now: at("2026-12-08T06:50:00Z") });
+  await refresh(w, "2026-12-08T06:51:00Z");
+  assert.deepEqual(check(w.dir), []);
+  const [document] = documentsOf(w.dir, "btc");
+  const text = readFileSync(document.path, "utf8");
+  writeFileSync(document.path, text.replace("log-scope", "log-scope "));
+  assert.deepEqual(check(w.dir), [`${document.path} does not match record 3 of the stream`]);
+  writeFileSync(document.path, text);
+  assert.deepEqual(check(w.dir), []);
+});
+
+test("the same document sent again is one record, and a document for another log or of another kind is refused", async () => {
+  const w = world();
+  await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
+  const post = documentPost(w);
+  const give = (more) => recordDocument({ dir: w.dir, asset: "btc", kind: "scope", text: scopeText("btc-usd-calls"), post, log: () => {}, ...more });
+  assert.equal(await give(), 3);
+  assert.equal(await give(), 3);                                                  // found by its fingerprint: nothing is sent
+  assert.equal(w.posted.filter((p) => p.slot === "document").length, 1);
+  await assert.rejects(give({ text: scopeText("eth-usd-calls") }), /not a scope document for the log btc-usd-calls/);
+  await assert.rejects(give({ kind: "gap" }), /not a gap document/);
+  await assert.rejects(give({ asset: "bsv", text: scopeText("bsv-usd-calls") }), /not a log that still takes records/);
+  await assert.rejects(give({ text: `${scopeText("btc-usd-calls")} `, post: async () => ({ records: [{ receipt: { record: { file_hash: "other", stream_id: "btc-usd-calls", sequence: 9 } } }] }) }), /not a receipt for this document/);
+  assert.deepEqual(documentsOf(w.dir, "btc").map((d) => d.sequence), [3]);
+});
+
+test("check counts past documents that lie before the pack's first record", async () => {
+  const w = world();
+  await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });                      // btc 1, 2
+  await recordDocument({ dir: w.dir, asset: "btc", kind: "scope", text: scopeText("btc-usd-calls"), post: documentPost(w), log: () => {} }); // 3
+  await run({ ...w.deps, now: at("2026-12-08T06:50:00Z") });                      // 4, 5
+  await run({ ...w.deps, now: at("2026-12-08T07:20:00Z") });                      // 6, 7
+  const full = w.deps.pack;
+  const trimmed = { ...w.deps, pack: async (stream) => { const p = JSON.parse(await full(stream)); return JSON.stringify({ receipts: p.receipts.slice(-3) }); } };
+  await run({ ...trimmed, now: at("2026-12-08T07:21:00Z") });                     // the pack holds only records 5 to 7
+  assert.deepEqual(check(w.dir), []);
+  assert.deepEqual(summary(w.dir).assets.btc.calls.map((c) => c.sequence), [2, 5, 7]);
+});

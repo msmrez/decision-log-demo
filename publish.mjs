@@ -15,7 +15,7 @@ const git = (...args) => execFileSync("git", ["-C", repo, ...args], { encoding: 
 const cell = (text) => String(text ?? "").replace(/https?:\/\//g, "").replace(/[\r\n|<>`\[\]*_]/g, " ").slice(0, 400); // model text is not trusted in a table
 // The agent's folder belongs to another user. Only its own kinds of file are taken, and only real files:
 // a link planted there must never make this job copy something else into a public repository.
-const OURS = /^((btc|eth|bsv)\/[0-9T-]+Z\.(data|decision)\.json|[0-9T-]+Z\.batch\.json|(btc|eth|bsv)\.pack\.json)$/;
+const OURS = /^((btc|eth|bsv)\/[0-9T-]+Z\.(data|decision)\.json|(btc|eth|bsv)\/documents\/[0-9]+\.(scope|gap)(\.receipt)?\.json|[0-9T-]+Z\.batch\.json|(btc|eth|bsv)\.pack\.json)$/;
 
 if (git("rev-parse", "--abbrev-ref", "HEAD").trim() !== "main") {
   console.error("This checkout is not on main. Nothing was published.");
@@ -27,7 +27,7 @@ git("pull", "-q", "--ff-only", "origin", "main"); // stops here, loudly, if the 
 for (const name of readdirSync(state, { recursive: true })) {
   const from = join(state, name), to = join(log, name);
   if (!OURS.test(name) || !lstatSync(from).isFile()) continue;
-  const fixed = /\.(data|decision)\.json$/.test(name);
+  const fixed = /\.(data|decision)\.json$/.test(name) || /\/documents\/[0-9]+\.(scope|gap)\.json$/.test(name); // a log's scope and gap documents never change either
   if (fixed && existsSync(to) && readFileSync(to, "utf8") !== readFileSync(from, "utf8")) {
     console.error(`${name} differs from the published copy. Nothing was published.`);
     process.exit(1);
@@ -60,6 +60,16 @@ if (existsSync(web)) {
     if (!existsSync(join(log, name))) continue;
     copyFileSync(join(log, name), join(web, `.${name}.tmp`));
     renameSync(join(web, `.${name}.tmp`), join(web, name));
+  }
+  // A log's scope and gap documents, and the receipts that show who signed them, for the page to link to.
+  for (const a of Object.values(data.assets)) {
+    for (const d of a.documents ?? []) {
+      for (const name of [d.file, d.file.replace(/\.json$/, ".receipt.json")]) {
+        if (!existsSync(join(log, name)) || existsSync(join(web, name))) continue;
+        mkdirSync(dirname(join(web, name)), { recursive: true });
+        copyFileSync(join(log, name), join(web, name));
+      }
+    }
   }
 }
 

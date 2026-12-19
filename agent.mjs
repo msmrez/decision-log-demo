@@ -38,6 +38,22 @@ const inTime = (a, b) => (a.length === 14 ? `${a.slice(0, 13)}00Z` : a).localeCo
 const file = (dir, asset, slot, kind) => join(dir, asset, `${slot}.${kind}.json`);
 const slotsOf = (dir, asset, kind) => (existsSync(join(dir, asset)) ? readdirSync(join(dir, asset)) : [])
   .filter((f) => f.endsWith(`.${kind}.json`)).map((f) => f.split(".")[0]).sort(inTime);
+/**
+ * From this half hour on, a record also says what its content is (the format's field `content_kind`): the price
+ * data as the agent got it, or text a model wrote. Earlier half hours keep the labels they were recorded with,
+ * so a late record of one of them is the same request as its first try.
+ */
+export const LABELLED_FROM = "2026-12-20T0000Z";
+/**
+ * Records of a log that are not calls: a scope or gap document (section 10.20 of the format), in which the log's
+ * owner says what the log records and when it did not. Each is kept as <asset>/documents/<record number>.<kind>.json,
+ * so its place in the log is known and file n of the calls is still found.
+ */
+const DOCUMENT = /^([0-9]+)\.(scope|gap)\.json$/;
+export const documentsOf = (dir, asset) => (existsSync(join(dir, asset, "documents")) ? readdirSync(join(dir, asset, "documents")) : [])
+  .map((name) => DOCUMENT.exec(name)).filter(Boolean)
+  .map((m) => ({ sequence: Number(m[1]), kind: m[2], file: `${asset}/documents/${m[0]}`, path: join(dir, asset, "documents", m[0]) }))
+  .sort((a, b) => a.sequence - b.sequence);
 
 /** Write a file that must never change: whole or not at all (a full disk leaves no half file), and never over an existing one. */
 function writeOnce(path, text) {
@@ -154,13 +170,56 @@ export async function run({ dir, now = new Date(), prices = fetchPrices, decide 
     // Only assets whose call was made: a run cut short may leave a price file without one, and that is never recorded.
     const items = Object.entries(LOGS).filter(([asset]) => existsSync(file(dir, asset, s, "decision"))).flatMap(([asset, a]) => ["data", "decision"].map((kind) => ({
       file_hash: sha256(readFileSync(file(dir, asset, s, kind), "utf8")), stream_id: a.stream,
-      metadata: { agent_id: "decision-log-demo", action_type: kind === "data" ? "observe" : "decide" },
+      metadata: { agent_id: "decision-log-demo", action_type: kind === "data" ? "observe" : "decide",
+        ...(inTime(s, LABELLED_FROM) >= 0 ? { content_kind: kind === "data" ? "received" : "generated" } : {}) },
     })));
     const batch = await post(s, items); // throws on failure: later slots wait for the next run
     writeFileSync(marker, JSON.stringify(batch.conflict ? { not_recorded: batch.detail ?? "conflict" } : { batch_id: batch.batch_id, size: batch.size }, null, 2));
     log(batch.conflict ? `${s}: NOT recorded, the service already holds other files for this slot` : `${s}: recorded ${items.length} files, batch ${batch.batch_id}`);
   }
 
+}
+
+async function postDocument(hash, item) {
+  const res = await fetch(`${API}/timestamp/batch`, {
+    method: "POST", signal: AbortSignal.timeout(30_000),
+    headers: { Authorization: `Bearer ${secret("TIMESTAMPED_API_KEY", "timestamped")}`, "Content-Type": "application/json", "User-Agent": "decision-log-demo",
+      "Idempotency-Key": `decision-log-document-${hash}` }, // the same document sent again is the same record
+    body: JSON.stringify({ method: "merkle", items: [item] }),
+  });
+  const body = await res.json().catch(() => null);
+  if (res.status !== 202) throw new Error(`recording the document failed (${res.status}): ${JSON.stringify(body?.detail ?? body)}`);
+  return body;
+}
+
+/**
+ * Records a scope or gap document in a log and keeps it under its record number. The document is written, and
+ * signed when it is signed, outside this agent, which holds no signing key: `signer` is handed in ready.
+ * Run it between two runs of the agent, never during one: a call recorded while this is half done would be
+ * counted at the wrong record number until the document's file is in place.
+ */
+export async function recordDocument({ dir, asset, kind, text, signer = null, post = postDocument, log = console.log }) {
+  if (!ASSETS[asset]) throw new Error(`${asset} is not a log that still takes records`);
+  if (kind !== "scope" && kind !== "gap") throw new Error("the kind is scope or gap");
+  const document = JSON.parse(text);
+  if (document.format !== `timestamped.io/log-${kind}` || document.stream_id !== ASSETS[asset].stream) {
+    throw new Error(`this is not a ${kind} document for the log ${ASSETS[asset].stream}. Nothing was recorded.`);
+  }
+  const hash = sha256(text);
+  const kept = documentsOf(dir, asset).find((d) => sha256(readFileSync(d.path, "utf8")) === hash);
+  if (kept) { log(`${asset}: this document is already record No. ${kept.sequence}`); return kept.sequence; }
+  const batch = await post(hash, { file_hash: hash, stream_id: ASSETS[asset].stream,
+    metadata: { agent_id: "decision-log-demo", action_type: `log_${kind}` }, ...(signer ? { signer } : {}) });
+  const receipt = batch?.records?.[0]?.receipt;
+  if (receipt?.record?.file_hash !== hash || receipt.record.stream_id !== ASSETS[asset].stream || !Number.isInteger(receipt.record.sequence)) {
+    throw new Error("the service's answer is not a receipt for this document in this log. Send the same document again.");
+  }
+  const folder = join(dir, asset, "documents");
+  mkdirSync(folder, { recursive: true });
+  writeOnce(join(folder, `${receipt.record.sequence}.${kind}.json`), text);
+  writeFileSync(join(folder, `${receipt.record.sequence}.${kind}.receipt.json`), JSON.stringify(receipt, null, 2));
+  log(`${asset}: the ${kind} document is record No. ${receipt.record.sequence}`);
+  return receipt.record.sequence;
 }
 
 /** Compare every saved file with the fingerprint in the evidence pack, in stream order. Returns the problems found. */
@@ -172,13 +231,17 @@ export function check(dir) {
     const receipts = JSON.parse(readFileSync(packPath, "utf8")).receipts;
     const recordedSlot = (s) => { const m = join(dir, `${s}.batch.json`); return existsSync(m) && Boolean(JSON.parse(readFileSync(m, "utf8")).batch_id); };
     const files = slotsOf(dir, asset, "decision").filter(recordedSlot).flatMap((s) => ["data", "decision"].map((kind) => file(dir, asset, s, kind)));
-    // File n of the log is record n of the stream. A pack holds the last 1,000 records, so match by number, not by position.
+    // File n of the calls is record n of the stream, counted without the log's scope and gap documents, which are
+    // kept under their own record numbers. A pack holds the last 1,000 records, so match by number, not by position.
+    const documents = documentsOf(dir, asset);
+    const held = files.length + documents.length;
     const last = receipts.length ? receipts[receipts.length - 1].record.sequence : 0;
     // The newest run's two files are not in the pack yet (it is saved before a run records). More than two runs is a problem.
-    if (files.length < last) problems.push(`${asset}: ${files.length} files here, but the pack ends at record ${last}`);
-    if (files.length > last + 4) problems.push(`${asset}: the pack ends at record ${last}, but ${files.length} files are recorded here. Fetch the pack again`);
+    if (held < last) problems.push(`${asset}: ${held} files here, but the pack ends at record ${last}`);
+    if (held > last + 4) problems.push(`${asset}: the pack ends at record ${last}, but ${held} files are recorded here. Fetch the pack again`);
     for (const { record } of receipts) {
-      const path = files[record.sequence - 1];
+      const document = documents.find((d) => d.sequence === record.sequence);
+      const path = document ? document.path : files[record.sequence - 1 - documents.filter((d) => d.sequence < record.sequence).length];
       if (path && sha256(readFileSync(path, "utf8")) !== record.file_hash) problems.push(`${path} does not match record ${record.sequence} of the stream`);
     }
   }
@@ -192,13 +255,16 @@ export function summary(dir) {
     const packPath = join(dir, `${asset}.pack.json`);
     const pack = existsSync(packPath) ? JSON.parse(readFileSync(packPath, "utf8")) : { receipts: [], evidence: {} };
     const bySequence = new Map(pack.receipts.map((r) => [r.record.sequence, r]));
+    const documents = documentsOf(dir, asset);
+    const taken = new Set(documents.map((d) => d.sequence)); // record numbers that hold a scope or gap document, not a call
     let recorded = 0;
+    const next = () => { do { recorded += 1; } while (taken.has(recorded)); return recorded; };
     const calls = slotsOf(dir, asset, "decision").map((slot) => {
       const data = JSON.parse(readFileSync(file(dir, asset, slot, "data"), "utf8"));
       const d = JSON.parse(readFileSync(file(dir, asset, slot, "decision"), "utf8"));
       const marker = join(dir, `${slot}.batch.json`);
       const isRecorded = existsSync(marker) && Boolean(JSON.parse(readFileSync(marker, "utf8")).batch_id);
-      const sequence = isRecorded ? (recorded += 2) : null; // the call is the second of the slot's two records
+      const sequence = isRecorded ? (next(), next()) : null; // the call is the second of the slot's two records
       const txid = bySequence.get(sequence)?.anchor?.txid ?? null;
       if (!out.updated || data.fetched_at > out.updated) out.updated = data.fetched_at;
       return { slot, at: data.fetched_at, price_usd: data.price_usd, change_24h_percent: data.change_24h_percent ?? null,
@@ -206,7 +272,8 @@ export function summary(dir) {
         sequence, txid, in_block: Boolean(txid && pack.evidence?.[txid]) };
     });
     if (a.ended && !calls.length) continue; // a stopped log that never had a call here is not listed
-    out.assets[asset] = { name: a.name, stream: a.stream, ...(a.ended ? { ended: a.ended } : {}), calls };
+    out.assets[asset] = { name: a.name, stream: a.stream, ...(a.ended ? { ended: a.ended } : {}), calls,
+      ...(documents.length ? { documents: documents.map(({ sequence, kind, file }) => ({ sequence, kind, file })) } : {}) };
   }
   return out;
 }
@@ -220,12 +287,21 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       process.exit(2);
     }
     await run({ dir }).catch((e) => { console.error(String(e?.message ?? e)); process.exit(1); });
+  } else if (command === "document") {
+    // node agent.mjs document <btc|eth> <scope|gap> <the document> [<its signer object, as JSON>]
+    const [asset, kind, path, signerPath] = process.argv.slice(3);
+    if (!asset || !kind || !path || !secret("TIMESTAMPED_API_KEY", "timestamped")) {
+      console.error("Usage: node agent.mjs document <btc|eth> <scope|gap> <file> [<signer file>], with TIMESTAMPED_API_KEY set. Nothing was recorded.");
+      process.exit(2);
+    }
+    await recordDocument({ dir, asset, kind, text: readFileSync(path, "utf8"), signer: signerPath ? JSON.parse(readFileSync(signerPath, "utf8")) : null })
+      .catch((e) => { console.error(String(e?.message ?? e)); process.exit(1); });
   } else if (command === "check") {
     const problems = check(dir);
     console.log(problems.length ? problems.join("\n") : "Every file matches its record.");
     process.exit(problems.length ? 1 : 0);
   } else {
-    console.error("Usage: node agent.mjs run | check");
+    console.error("Usage: node agent.mjs run | check | document");
     process.exit(2);
   }
 }
