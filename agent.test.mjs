@@ -217,8 +217,9 @@ const gapText = (stream) => JSON.stringify({ format: "timestamped.io/log-gap", v
 
 test("a record says what its content is from the set half hour on, and not before", async () => {
   const w = world();
-  await run({ ...w.deps, now: at("2026-12-19T23:50:00Z") }); // the half hour before the set one
-  await run({ ...w.deps, now: at(`${LABELLED_FROM.slice(0, 13)}:20:00Z`) });
+  const set = new Date(`${LABELLED_FROM.slice(0, 13)}:${LABELLED_FROM.slice(13, 15)}:00Z`);
+  await run({ ...w.deps, now: new Date(set.getTime() - 10 * 60_000) }); // the half hour before the set one
+  await run({ ...w.deps, now: new Date(set.getTime() + 20 * 60_000) });
   const [before, after] = w.posted.map((p) => p.items.filter((i) => i.stream_id === "btc-usd-calls").map((i) => i.metadata));
   assert.deepEqual(before, [{ agent_id: "decision-log-demo", action_type: "observe" }, { agent_id: "decision-log-demo", action_type: "decide" }]);
   assert.deepEqual(after, [{ agent_id: "decision-log-demo", action_type: "observe", content_kind: "received" },
@@ -268,8 +269,20 @@ test("the same document sent again is one record, and a document for another log
   await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
   const post = documentPost(w);
   const give = (more) => recordDocument({ dir: w.dir, asset: "btc", kind: "scope", text: scopeText("btc-usd-calls"), post, log: () => {}, ...more });
-  assert.equal(await give(), 3);
-  assert.equal(await give(), 3);                                                  // found by its fingerprint: nothing is sent
+  let anchored = false; // the service gives the same record for the same key, later with its transaction
+  const service = async (hash, item) => {
+    const first = w.posted.find((p) => p.slot === "document" && p.items[0].file_hash === hash);
+    const answer = first ? first.answer : (await post(hash, item));
+    if (!first) w.posted.at(-1).answer = answer;
+    return anchored ? { ...answer, records: [{ receipt: { ...answer.records[0].receipt, anchor: { txid: "ab".repeat(32) } } }] } : answer;
+  };
+  const again = (more) => give({ post: service, ...more });
+  assert.equal(await again(), 3);
+  const receiptPath = join(w.dir, "btc", "documents", "3.scope.receipt.json");
+  assert.equal(JSON.parse(readFileSync(receiptPath, "utf8")).anchor, undefined);
+  anchored = true;
+  assert.equal(await again(), 3);                                                 // the same record, and its newest receipt is kept
+  assert.equal(JSON.parse(readFileSync(receiptPath, "utf8")).anchor.txid, "ab".repeat(32));
   assert.equal(w.posted.filter((p) => p.slot === "document").length, 1);
   await assert.rejects(give({ text: scopeText("eth-usd-calls") }), /not a scope document for the log btc-usd-calls/);
   await assert.rejects(give({ kind: "gap" }), /not a gap document/);
@@ -289,4 +302,20 @@ test("check counts past documents that lie before the pack's first record", asyn
   await run({ ...trimmed, now: at("2026-12-08T07:21:00Z") });                     // the pack holds only records 5 to 7
   assert.deepEqual(check(w.dir), []);
   assert.deepEqual(summary(w.dir).assets.btc.calls.map((c) => c.sequence), [2, 5, 7]);
+});
+
+
+test("a document counts only with the service's receipt for it, and the command needs the agent's own folder", async () => {
+  const w = world();
+  await run({ ...w.deps, now: at("2026-12-08T06:20:00Z") });
+  await recordDocument({ dir: w.dir, asset: "btc", kind: "scope", text: scopeText("btc-usd-calls"), post: documentPost(w), log: () => {} });
+  const folder = join(w.dir, "btc", "documents");
+  writeFileSync(join(folder, "2.gap.json"), gapText("btc-usd-calls"));            // a file put there with no receipt
+  writeFileSync(join(folder, "9.scope.json"), scopeText("btc-usd-calls"));        // and one with a receipt of another number
+  writeFileSync(join(folder, "9.scope.receipt.json"), readFileSync(join(folder, "3.scope.receipt.json")));
+  assert.deepEqual(documentsOf(w.dir, "btc").map((d) => d.sequence), [3]);        // neither is a record of the log
+  assert.deepEqual(summary(w.dir).assets.btc.calls.map((c) => c.sequence), [2]);
+  const empty = mkdtempSync(join(tmpdir(), "decision-log-empty-"));
+  await assert.rejects(recordDocument({ dir: empty, asset: "btc", kind: "scope", text: scopeText("btc-usd-calls"), post: documentPost(w), log: () => {} }), /not the agent's folder/);
+  assert.equal(w.posted.filter((p) => p.slot === "document").length, 1);          // nothing was sent for the wrong folder
 });

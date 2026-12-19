@@ -2,7 +2,7 @@
 // Each run: read a public price, ask the model for buy/hold/sell with a reason, save both as files,
 // then record the files' fingerprints (SHA-256) at timestamped.io, one ordered stream per asset.
 import { createHash } from "node:crypto";
-import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -50,9 +50,22 @@ export const LABELLED_FROM = "2026-12-20T0000Z";
  * so its place in the log is known and file n of the calls is still found.
  */
 const DOCUMENT = /^([0-9]+)\.(scope|gap)\.json$/;
+/**
+ * A document counts only with the service's receipt beside it, for the record number in its name: a file merely
+ * put in the folder is not a record. Whether the document still is the file that was recorded is for check(),
+ * which compares it with the pack.
+ */
+function receiptFits(path, sequence) {
+  try {
+    return JSON.parse(readFileSync(path.replace(/\.json$/, ".receipt.json"), "utf8")).record.sequence === sequence;
+  } catch {
+    return false;
+  }
+}
 export const documentsOf = (dir, asset) => (existsSync(join(dir, asset, "documents")) ? readdirSync(join(dir, asset, "documents")) : [])
   .map((name) => DOCUMENT.exec(name)).filter(Boolean)
   .map((m) => ({ sequence: Number(m[1]), kind: m[2], file: `${asset}/documents/${m[0]}`, path: join(dir, asset, "documents", m[0]) }))
+  .filter((d) => receiptFits(d.path, d.sequence))
   .sort((a, b) => a.sequence - b.sequence);
 
 /** Write a file that must never change: whole or not at all (a full disk leaves no half file), and never over an existing one. */
@@ -195,8 +208,10 @@ async function postDocument(hash, item) {
 /**
  * Records a scope or gap document in a log and keeps it under its record number. The document is written, and
  * signed when it is signed, outside this agent, which holds no signing key: `signer` is handed in ready.
- * Run it between two runs of the agent, never during one: a call recorded while this is half done would be
- * counted at the wrong record number until the document's file is in place.
+ * Run it between two runs of the agent, never during one, and only when this code is the agent that runs: a
+ * summary made by code that does not know of documents counts every later call at a wrong number.
+ * Running it again with the same document and signer makes no second record. It fetches the receipt again, so
+ * run it once more when the record is in a block: the receipt kept beside the document then names its transaction.
  */
 export async function recordDocument({ dir, asset, kind, text, signer = null, post = postDocument, log = console.log }) {
   if (!ASSETS[asset]) throw new Error(`${asset} is not a log that still takes records`);
@@ -205,9 +220,8 @@ export async function recordDocument({ dir, asset, kind, text, signer = null, po
   if (document.format !== `timestamped.io/log-${kind}` || document.stream_id !== ASSETS[asset].stream) {
     throw new Error(`this is not a ${kind} document for the log ${ASSETS[asset].stream}. Nothing was recorded.`);
   }
+  if (!slotsOf(dir, asset, "decision").length) throw new Error(`${dir} is not the agent's folder: it holds no calls of this log. Nothing was recorded.`);
   const hash = sha256(text);
-  const kept = documentsOf(dir, asset).find((d) => sha256(readFileSync(d.path, "utf8")) === hash);
-  if (kept) { log(`${asset}: this document is already record No. ${kept.sequence}`); return kept.sequence; }
   const batch = await post(hash, { file_hash: hash, stream_id: ASSETS[asset].stream,
     metadata: { agent_id: "decision-log-demo", action_type: `log_${kind}` }, ...(signer ? { signer } : {}) });
   const receipt = batch?.records?.[0]?.receipt;
@@ -215,10 +229,13 @@ export async function recordDocument({ dir, asset, kind, text, signer = null, po
     throw new Error("the service's answer is not a receipt for this document in this log. Send the same document again.");
   }
   const folder = join(dir, asset, "documents");
+  const path = join(folder, `${receipt.record.sequence}.${kind}.json`);
   mkdirSync(folder, { recursive: true });
-  writeOnce(join(folder, `${receipt.record.sequence}.${kind}.json`), text);
-  writeFileSync(join(folder, `${receipt.record.sequence}.${kind}.receipt.json`), JSON.stringify(receipt, null, 2));
-  log(`${asset}: the ${kind} document is record No. ${receipt.record.sequence}`);
+  if (!existsSync(path)) writeOnce(path, text);
+  else if (readFileSync(path, "utf8") !== text) throw new Error(`${path} holds another document. Nothing was changed.`);
+  writeFileSync(`${path.slice(0, -5)}.receipt.json.tmp`, JSON.stringify(receipt, null, 2));
+  renameSync(`${path.slice(0, -5)}.receipt.json.tmp`, `${path.slice(0, -5)}.receipt.json`); // the newest receipt replaces the one from the moment of recording
+  log(`${asset}: the ${kind} document is record No. ${receipt.record.sequence}${receipt.anchor?.txid ? "" : ", not sent to a block yet: run this again later for its final receipt"}`);
   return receipt.record.sequence;
 }
 
@@ -290,8 +307,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   } else if (command === "document") {
     // node agent.mjs document <btc|eth> <scope|gap> <the document> [<its signer object, as JSON>]
     const [asset, kind, path, signerPath] = process.argv.slice(3);
-    if (!asset || !kind || !path || !secret("TIMESTAMPED_API_KEY", "timestamped")) {
-      console.error("Usage: node agent.mjs document <btc|eth> <scope|gap> <file> [<signer file>], with TIMESTAMPED_API_KEY set. Nothing was recorded.");
+    // The folder is named, never guessed: a document kept in another folder than the agent's own would be a record the agent's counts do not know.
+    if (!asset || !kind || !path || !secret("TIMESTAMPED_API_KEY", "timestamped") || !process.env.DECISION_LOG_DIR) {
+      console.error("Usage: node agent.mjs document <btc|eth> <scope|gap> <file> [<signer file>], with TIMESTAMPED_API_KEY and DECISION_LOG_DIR set. Nothing was recorded.");
       process.exit(2);
     }
     await recordDocument({ dir, asset, kind, text: readFileSync(path, "utf8"), signer: signerPath ? JSON.parse(readFileSync(signerPath, "utf8")) : null })

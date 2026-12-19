@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOGS, summary } from "./agent.mjs";
+import { LOGS, sha256, summary } from "./agent.mjs";
 
 const repo = dirname(fileURLToPath(import.meta.url));
 const state = process.env.DECISION_LOG_DIR ?? "/var/lib/private/decision-log";
@@ -33,6 +33,13 @@ for (const name of readdirSync(state, { recursive: true })) {
     process.exit(1);
   }
   if (fixed && existsSync(to)) continue;
+  // A scope or gap document is published only as the file its own receipt names: the same fingerprint, at the record number in its name.
+  const document = /^(.+\/documents\/([0-9]+)\.(scope|gap))\.json$/.exec(name);
+  if (document) {
+    let record = null;
+    try { record = JSON.parse(readFileSync(join(state, `${document[1]}.receipt.json`), "utf8")).record; } catch { /* no receipt: not published */ }
+    if (record?.sequence !== Number(document[2]) || record.file_hash !== sha256(readFileSync(from, "utf8"))) continue;
+  }
   mkdirSync(dirname(to), { recursive: true });
   copyFileSync(from, to);
 }
@@ -64,11 +71,12 @@ if (existsSync(web)) {
   // A log's scope and gap documents, and the receipts that show who signed them, for the page to link to.
   for (const a of Object.values(data.assets)) {
     for (const d of a.documents ?? []) {
-      for (const name of [d.file, d.file.replace(/\.json$/, ".receipt.json")]) {
-        if (!existsSync(join(log, name)) || existsSync(join(web, name))) continue;
-        mkdirSync(dirname(join(web, name)), { recursive: true });
-        copyFileSync(join(log, name), join(web, name));
-      }
+      const receipt = d.file.replace(/\.json$/, ".receipt.json");
+      if (!existsSync(join(log, d.file)) || !existsSync(join(log, receipt))) continue;
+      mkdirSync(dirname(join(web, d.file)), { recursive: true });
+      if (!existsSync(join(web, d.file))) copyFileSync(join(log, d.file), join(web, d.file)); // the document never changes
+      copyFileSync(join(log, receipt), join(web, `.${d.sequence}.receipt.tmp`));               // its receipt is replaced by a newer one
+      renameSync(join(web, `.${d.sequence}.receipt.tmp`), join(web, receipt));
     }
   }
 }

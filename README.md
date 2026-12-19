@@ -29,7 +29,7 @@ keeping. Nobody should act on them.
    (The first two calls, of 8 December 2026 06:00 UTC, were made before this was added.)
 3. It records the SHA-256 fingerprint of both files at timestamped.io, in one ordered stream per asset
    (`btc-usd-calls`, `eth-usd-calls`). The files themselves are not sent. From the half hour named in
-   `LABELLED_FROM` in `agent.mjs`, each record also says what its content is: `received` for the price data as
+   `LABELLED_FROM` in `agent.mjs`, each record of a call also says what its content is: `received` for the price data as
    the agent got it, `generated` for what the model wrote.
 
 The files are written before anything is recorded, and a file is never written twice. So a second run in the
