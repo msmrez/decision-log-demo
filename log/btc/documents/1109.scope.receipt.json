@@ -1,0 +1,46 @@
+{
+  "format": "timestamped.io/receipt",
+  "version": "1.0",
+  "record": {
+    "nonce": "fbd9b65e5e354d8f1ffce9492d293ddf1368ed5f9d1435cb872ad29d6b91bb3f",
+    "file_hash": "cc66abfe54963c66f063821d2d96cf168c112b6799cad108ad1a09c1c66b817d",
+    "metadata_commitment": "090852d4b47710a438f9d0414f7e044da75a7941d5d3c462ebc258f1d7f0164d",
+    "stream_id": "btc-usd-calls",
+    "sequence": 1109,
+    "prev_digest": "45beac935e2e8c27e25903a3404bd1864cfa2f12a3e9d44c7bdaa88d337051ed"
+  },
+  "digest": "f0d7df201e4eebb9bf700669fb69b4f8d4b875289ee9a0fe171ec1b6b277d2b9",
+  "anchor": {
+    "method": "merkle",
+    "txid": null,
+    "merkle": {
+      "index": 0,
+      "size": 1,
+      "path": [],
+      "root": "be520a6e791feaa7bbc1de57582c882d7e403ee816bfd75f9df6ee93ffcc7151"
+    }
+  },
+  "metadata": null,
+  "fields": [
+    {
+      "name": "@direct-signer",
+      "value": "{\"identity_key\":\"03b4f4032c5de52f38fb7d5a74e7ce371f73fd64bc8bcb722f4d4b579d80b348f8\",\"signature\":\"3045022100fa10eefcb559857222789ebbe740e94ccfef20ec940d8d6a25de5d26f637e559022029b8f70154d4af285dcca4c71aba2678c9c7bb165898db43020e331ab0fbd407\"}",
+      "salt": "d1e20fe3a21288158d4ae39b8f3fd8c8df559ad58ca9122de1e189cc020ca3c6"
+    },
+    {
+      "name": "action_type",
+      "value": "\"log_scope\"",
+      "salt": "a37f3a22dae32551d71ef49c54d286fd1cd886328a20840fd0f42f03c0a287c1"
+    },
+    {
+      "name": "agent_id",
+      "value": "\"decision-log-demo\"",
+      "salt": "9faeb86e4d32189cc4c56fe6884b9b3b45b34536b8315e155188c66c703c60b3"
+    }
+  ],
+  "issuer": {
+    "key_id": "51541b2ae60a60a4",
+    "account": "54f63b86f5cee580c128d316b921af1c",
+    "signature": "71075774f850fbb53ebeff8d3a758bf0680959c12c4698cb36c20b6dc7d66496d68c74d24819131ba8ce690021ef52bb686a0af64db9b9d227fa809cc7c082cb469940f0ec10f2fa216287c30dfab51e0235242a483efe867c67bcc2a86a1bb9f864d16b325160cd214bd9b4ddbad1f90ba6117c873a4393a9fe546dd265aa2d6490b22ff6ecab679d528b92230046163bd8ba0baa334f572cbcba4ddeed8e8b6262b6b539cb575da3ff39a26de36c989acfe0e712321ebe210d7be1fcf12c729af7012c5eb3ae17e6dc577c8620f5f292ea26bee75323b94c3cd35f8a838f11e5c75b603b226bea35510b41aff953b9a5a36518be637223d52532cafe1b227be23833ac59b6b27ae4d0d993df3dd54a42e2027d6de453cc412447fb543eac95df580a21a9ae6792817d9c98b9e1ddc5e0bdbb0c40093f69d3a486f149e9ce0d2f9f0543f4bf8ddca087e5a76f9d6d34e6c0446bc04ba46a281c6f1d98e9324fcd27c812ab6e59df1eb87a1ba36a52bcd38278e716df98aad11c30cf365dd263"
+  }
+}
