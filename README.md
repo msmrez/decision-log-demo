@@ -47,7 +47,8 @@ holds two records that are not calls, in `log/<asset>/documents/`, each named by
 
 They are our own statements, in the form of section 10.20 of the
 [format](https://timestamped.io/verifier/proof-format.md). They were written and signed outside the agent, with a
-key the agent does not hold; the receipt beside each document shows that key. They fix what we said and by
+key the agent does not hold; the receipt beside each document shows that key. Its public key is
+`03b4f4032c5de52f38fb7d5a74e7ce371f73fd64bc8bcb722f4d4b579d80b348f8`. They fix what we said and by
 when. Nothing shows that they are true or complete, and a log with no gap document is not shown to have no gap.
 
 ## Run it
