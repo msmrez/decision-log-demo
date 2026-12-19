@@ -43,7 +43,7 @@ const slotsOf = (dir, asset, kind) => (existsSync(join(dir, asset)) ? readdirSyn
  * data as the agent got it, or text a model wrote. Earlier half hours keep the labels they were recorded with,
  * so a late record of one of them is the same request as its first try.
  */
-export const LABELLED_FROM = "2026-12-20T0000Z";
+export const LABELLED_FROM = "2026-12-19T2000Z";
 /**
  * Records of a log that are not calls: a scope or gap document (section 10.20 of the format), in which the log's
  * owner says what the log records and when it did not. Each is kept as <asset>/documents/<record number>.<kind>.json,
