@@ -4,11 +4,12 @@ The 48 newest calls per asset (one day), newest first; every call is in `log/`. 
 
 ## Bitcoin (BTC)
 
-Stream `btc-usd-calls`, 742 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
+Stream `btc-usd-calls`, 743 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/btc.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-23T1800Z | $46,850 | hold | BTC at $46,850 is up about 4.1% over 24 hours but has traded in a narrow $46,250–$47,050 range across the recent slots, with no clear breakout in either direction. Holding stays consistent with the earlier calls until the price makes a decisive move out of that range. |  | 1486 |
+| 2026-12-23T1830Z | $46,915 | hold | BTC at $46,915 is up about 3.7% over 24 hours but has moved sideways in a narrow $46,250–$47,050 band across recent slots, so there is no clear breakout or reversal to act on. Keeping the hypothetical position at hold stays consistent with the earlier calls until the price leaves that range. |  | 1488 |
+| 2026-12-23T1800Z | $46,850 | hold | BTC at $46,850 is up about 4.1% over 24 hours but has traded in a narrow $46,250–$47,050 range across the recent slots, with no clear breakout in either direction. Holding stays consistent with the earlier calls until the price makes a decisive move out of that range. | 0.1% | 1486 |
 | 2026-12-23T1730Z | $47,042 | hold | BTC is at $47,042, up about 4.3% over 24 hours and slightly above the 46,250–46,860 range of the last few hours, but the move is modest and lacks a clear breakout signal. Keeping consistent with earlier calls, the hypothetical position stays on hold. | -0.4% | 1484 |
 | 2026-12-23T1700Z | $46,840 | hold | BTC at $46,840 is up about 3.8% over 24 hours and has recovered from the $46,254 dip earlier today, but it remains in the same $46.2k–$47.2k range as the previous eight holds. Without a clear breakout in either direction, staying with hold keeps the hypothetical position consistent. | 0.4% | 1482 |
 | 2026-12-23T1630Z | $46,783 | hold | BTC at $46,783 is up about 3.1% over 24 hours but has stayed in a narrow $46,250–$47,300 range across recent slots, so there is no clear breakout or breakdown. Holding stays consistent with the earlier calls until the price leaves that range decisively. | 0.1% | 1480 |
@@ -55,15 +56,15 @@ Stream `btc-usd-calls`, 742 calls so far. Evidence pack: https://timestamped.io/
 | 2026-12-22T2000Z | $45,414 | hold | BTC at $45,414 is up about 1.6% over 24 hours and sits near the top of the narrow $45,009–$45,414 range seen across today's earlier slots, which shows no decisive breakout. With no clear trend change, holding the hypothetical position stays consistent with the prior calls in this log. | 2.7% | 1398 |
 | 2026-12-22T1930Z | $45,279 | hold | BTC at $45,279 is up about 1% over 24 hours and has stayed in a narrow $45,000–$45,550 range across the recent slots, with no clear breakout either way. Keeping the hypothetical position on hold matches the earlier calls until the price makes a decisive move out of this range. | 0.3% | 1396 |
 | 2026-12-22T1900Z | $45,160 | hold | BTC at $45,160 is up about 0.8% over 24 hours and has stayed in a narrow $45,000–$45,540 range across the recent slots, so there is no clear breakout or breakdown. Keeping the hypothetical position on hold stays consistent with earlier calls until a decisive move appears. | 0.3% | 1394 |
-| 2026-12-22T1830Z | $45,252 | hold | BTC at $45,252 is up about 1% over 24 hours and has moved in a narrow range of roughly $45,000–$45,540 across recent slots, with no clear breakout either way. Without a decisive trend signal, keeping the hypothetical position unchanged stays consistent with the earlier hold calls. | -0.2% | 1392 |
 
 ## Ethereum (ETH)
 
-Stream `eth-usd-calls`, 724 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/eth.pack.json
+Stream `eth-usd-calls`, 725 calls so far. Evidence pack: https://timestamped.io/samples/decision-log/eth.pack.json
 
 | Time (UTC) | Price | Call | The model's stated reason | Price by the next call | Record |
 |---|---|---|---|---|---|
-| 2026-12-23T1800Z | $1,510.7 | hold | ETH at $1,510.70 is up about 3.4% over 24 hours but has moved within a narrow $1,492–$1,514 band across recent slots, so there is no clear breakout or breakdown. Keeping the hypothetical position on hold stays consistent with the earlier calls until a stronger directional move appears. |  | 1450 |
+| 2026-12-23T1830Z | $1,511.22 | hold | ETH at $1,511.22 is up about 2.6% over 24h and has climbed steadily from roughly $1,493 this afternoon, but the move is modest and has stalled near $1,510 over the last hour. Nothing has changed enough to break the prior hold pattern, so the hypothetical position stays unchanged. |  | 1452 |
+| 2026-12-23T1800Z | $1,510.7 | hold | ETH at $1,510.70 is up about 3.4% over 24 hours but has moved within a narrow $1,492–$1,514 band across recent slots, so there is no clear breakout or breakdown. Keeping the hypothetical position on hold stays consistent with the earlier calls until a stronger directional move appears. | 0.0% | 1450 |
 | 2026-12-23T1730Z | $1,513.95 | hold | ETH at $1,513.95 is up about 3.5% over 24 hours and has edged above the $1,490–$1,507 range seen in recent slots, but the move is too small to confirm a breakout. Keeping the hypothetical position on hold is consistent with the earlier calls until a clearer trend appears. | -0.2% | 1448 |
 | 2026-12-23T1700Z | $1,505.12 | hold | ETH at $1505.12 is up about 2.7% over 24 hours but has stayed in a narrow $1492–$1516 range across today's slots, so there is no clear breakout or breakdown. Keeping the hypothetical position unchanged fits the earlier hold calls until price leaves this range. | 0.6% | 1446 |
 | 2026-12-23T1630Z | $1,504.6 | hold | ETH at $1504.60 is up about 2.3% over 24 hours but has stayed in a narrow $1492–$1522 range through today's earlier slots, with no clear breakout either way. Keeping the hypothetical position on hold matches the previous calls until a decisive move appears. | 0.0% | 1444 |
@@ -110,7 +111,6 @@ Stream `eth-usd-calls`, 724 calls so far. Evidence pack: https://timestamped.io/
 | 2026-12-22T2000Z | $1,478.27 | hold | ETH at $1,478.27 is up only 0.26% over 24 hours and has stayed in a narrow $1,461–$1,478 band across today's slots, with no breakout strong enough to change the call. Keeping the hold matches the earlier log entries until a clearer directional move appears. | 2.3% | 1362 |
 | 2026-12-22T1930Z | $1,476.24 | hold | ETH at $1,476.24 is essentially flat on the day (-0.15%) and has stayed in a narrow $1,461–$1,477 range across the recent slots, so there is no clear directional signal. Holding stays consistent with the prior calls until the price breaks out of this range. | 0.1% | 1360 |
 | 2026-12-22T1900Z | $1,471.1 | hold | ETH at $1,471.10 is down only about 0.5% over 24 hours and has stayed in a tight range of roughly $1,461 to $1,477 across the recent slots, so nothing signals a clear direction. Keeping the hypothetical position on hold stays consistent with the earlier calls until a decisive move appears. | 0.3% | 1358 |
-| 2026-12-22T1830Z | $1,472.28 | hold | ETH at $1,472.28 is down only 0.32% over 24 hours and has stayed in a narrow $1,461–$1,477 range across the recent slots, so there is no clear breakout or breakdown signal. Holding stays consistent with the earlier calls until price leaves this range. | -0.1% | 1356 |
 
 ## Bitcoin SV (BSV)
 
