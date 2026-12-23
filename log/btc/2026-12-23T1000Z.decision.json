@@ -1,0 +1,12 @@
+{
+  "asset": "btc",
+  "slot": "2026-12-23T1000Z",
+  "data_sha256": "105ba8d6a380642343d9844e15d7043fb363e91611f9bb44d7ab1199b6b993b1",
+  "instructions": "You keep a public demonstration log of market calls. You get the latest price of one asset and your own earlier calls. Answer with one call for a hypothetical position (buy, hold or sell) and your reason in at most two plain sentences. Nothing is traded and this is not advice: the log exists to show that a record of decisions cannot be changed afterwards.",
+  "code_sha256": "5ce55b87b5ff5cf7784359f3c0ca5837195d562bd57a1511abe76cb869789962",
+  "model": "claude-opus-5-5",
+  "question": "{\"asset\":\"Bitcoin (BTC)\",\"latest\":{\"asset\":\"btc\",\"slot\":\"2026-12-23T1000Z\",\"fetched_at\":\"2026-12-23T10:20:03.858Z\",\"source\":\"CoinGecko public API\",\"price_usd\":47265,\"change_24h_percent\":4.375847155698747,\"source_updated_at\":\"2026-12-23T10:20:12.000Z\"},\"your_earlier_calls\":[{\"slot\":\"2026-12-23T0600Z\",\"call\":\"hold\",\"price_usd\":47176},{\"slot\":\"2026-12-23T0630Z\",\"call\":\"hold\",\"price_usd\":47149},{\"slot\":\"2026-12-23T0700Z\",\"call\":\"hold\",\"price_usd\":47334},{\"slot\":\"2026-12-23T0730Z\",\"call\":\"hold\",\"price_usd\":47359},{\"slot\":\"2026-12-23T0800Z\",\"call\":\"hold\",\"price_usd\":47250},{\"slot\":\"2026-12-23T0830Z\",\"call\":\"hold\",\"price_usd\":47244},{\"slot\":\"2026-12-23T0900Z\",\"call\":\"hold\",\"price_usd\":47274},{\"slot\":\"2026-12-23T0930Z\",\"call\":\"hold\",\"price_usd\":47129}]}",
+  "stop_reason": "end_turn",
+  "call": "hold",
+  "reason": "BTC at $47,265 is up about 4.4% over 24 hours but has moved sideways between roughly $47,130 and $47,360 across the last eight slots, so there is no clear new signal. Keeping the hypothetical position on hold stays consistent with the earlier calls until the price breaks out of this range."
+}
