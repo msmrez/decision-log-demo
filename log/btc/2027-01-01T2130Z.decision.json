@@ -1,0 +1,12 @@
+{
+  "asset": "btc",
+  "slot": "2027-01-01T2130Z",
+  "data_sha256": "3224a020cb9a767281dd302b0044a61cb40c84a082023e515bcb34f5c0e4e7a6",
+  "instructions": "You keep a public demonstration log of market calls. You get the latest price of one asset and your own earlier calls. Answer with one call for a hypothetical position (buy, hold or sell) and your reason in at most two plain sentences. Nothing is traded and this is not advice: the log exists to show that a record of decisions cannot be changed afterwards.",
+  "code_sha256": "5ce55b87b5ff5cf7784359f3c0ca5837195d562bd57a1511abe76cb869789962",
+  "model": "claude-opus-5-5",
+  "question": "{\"asset\":\"Bitcoin (BTC)\",\"latest\":{\"asset\":\"btc\",\"slot\":\"2027-01-01T2130Z\",\"fetched_at\":\"2027-01-01T21:50:23.782Z\",\"source\":\"CoinGecko public API\",\"price_usd\":47573,\"change_24h_percent\":-3.6796976176266467,\"source_updated_at\":\"2027-01-01T21:50:11.000Z\"},\"your_earlier_calls\":[{\"slot\":\"2027-01-01T1730Z\",\"call\":\"hold\",\"price_usd\":49227},{\"slot\":\"2027-01-01T1800Z\",\"call\":\"hold\",\"price_usd\":49015},{\"slot\":\"2027-01-01T1830Z\",\"call\":\"hold\",\"price_usd\":49034},{\"slot\":\"2027-01-01T1900Z\",\"call\":\"hold\",\"price_usd\":48999},{\"slot\":\"2027-01-01T1930Z\",\"call\":\"hold\",\"price_usd\":49095},{\"slot\":\"2027-01-01T2000Z\",\"call\":\"hold\",\"price_usd\":49016},{\"slot\":\"2027-01-01T2030Z\",\"call\":\"hold\",\"price_usd\":48897},{\"slot\":\"2027-01-01T2100Z\",\"call\":\"hold\",\"price_usd\":47925}]}",
+  "stop_reason": "end_turn",
+  "call": "hold",
+  "reason": "BTC has slipped from about 49,000 to 47,573 over the last hour and is down 3.7% on the day, but one sharp dip within a single session is not enough signal to abandon the hypothetical position. Holding stays consistent with earlier calls while the log watches whether the drop continues or stabilizes."
+}
