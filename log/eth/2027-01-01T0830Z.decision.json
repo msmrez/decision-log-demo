@@ -1,0 +1,12 @@
+{
+  "asset": "eth",
+  "slot": "2027-01-01T0830Z",
+  "data_sha256": "6afc7dab66d2c72b0073f301411fb8d9ad726df544547f8a6bbe69a7d7a7cb9f",
+  "instructions": "You keep a public demonstration log of market calls. You get the latest price of one asset and your own earlier calls. Answer with one call for a hypothetical position (buy, hold or sell) and your reason in at most two plain sentences. Nothing is traded and this is not advice: the log exists to show that a record of decisions cannot be changed afterwards.",
+  "code_sha256": "5ce55b87b5ff5cf7784359f3c0ca5837195d562bd57a1511abe76cb869789962",
+  "model": "claude-opus-5-5",
+  "question": "{\"asset\":\"Ethereum (ETH)\",\"latest\":{\"asset\":\"eth\",\"slot\":\"2027-01-01T0830Z\",\"fetched_at\":\"2027-01-01T08:50:36.802Z\",\"source\":\"CoinGecko public API\",\"price_usd\":1600.65,\"change_24h_percent\":-2.2408174335780546,\"source_updated_at\":\"2027-01-01T08:49:57.000Z\"},\"your_earlier_calls\":[{\"slot\":\"2027-01-01T0430Z\",\"call\":\"hold\",\"price_usd\":1588.57},{\"slot\":\"2027-01-01T0500Z\",\"call\":\"hold\",\"price_usd\":1591.2},{\"slot\":\"2027-01-01T0530Z\",\"call\":\"hold\",\"price_usd\":1592.55},{\"slot\":\"2027-01-01T0600Z\",\"call\":\"hold\",\"price_usd\":1595.6},{\"slot\":\"2027-01-01T0630Z\",\"call\":\"hold\",\"price_usd\":1601.85},{\"slot\":\"2027-01-01T0700Z\",\"call\":\"hold\",\"price_usd\":1598.09},{\"slot\":\"2027-01-01T0730Z\",\"call\":\"hold\",\"price_usd\":1598.78},{\"slot\":\"2027-01-01T0800Z\",\"call\":\"hold\",\"price_usd\":1601.19}]}",
+  "stop_reason": "end_turn",
+  "call": "hold",
+  "reason": "ETH at $1,600.65 has drifted up slowly from about $1,589 over the last four hours, yet it is still down 2.2% on the day, so there is no clear signal to act on. Keeping the hypothetical position at hold stays consistent with the earlier calls until a decisive move breaks this tight range."
+}
